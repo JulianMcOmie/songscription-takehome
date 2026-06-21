@@ -11,7 +11,7 @@ function ArrowButton({ dir, side, onClick }: { dir: 1 | -1; side: 'left' | 'righ
       style={{
         position: 'absolute',
         top: 24,
-        bottom: 30,
+        bottom: 112,
         [side]: 0,
         zIndex: 8,
         width: 56,
@@ -66,7 +66,7 @@ export default function Row({ title, children }: { title: string; children: Reac
       <div style={{ position: 'relative' }}>
         {hovered && canLeft && <ArrowButton dir={-1} side="left" onClick={() => nudge(-1)} />}
         {hovered && canRight && <ArrowButton dir={1} side="right" onClick={() => nudge(1)} />}
-        <div ref={rail} className="no-scrollbar" style={{ display: 'flex', gap: 15, overflowX: 'auto', padding: '24px 48px 30px' }}>
+        <div ref={rail} className="no-scrollbar" style={{ display: 'flex', gap: 15, overflowX: 'auto', padding: '24px 48px 112px' }}>
           {children}
         </div>
       </div>

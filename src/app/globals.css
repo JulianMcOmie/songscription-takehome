@@ -25,6 +25,14 @@ body {
   font-family: 'Hanken Grotesk', sans-serif;
 }
 
+/* subtle hover feedback on every button */
+button {
+  transition: filter 0.15s ease, background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+}
+button:hover {
+  filter: brightness(0.9);
+}
+
 /* hide horizontal scrollbars on the Netflix-style carousels */
 .no-scrollbar {
   scrollbar-width: none;
@@ -64,7 +72,7 @@ body {
   z-index: -1;
   pointer-events: none;
   overflow: hidden;
-  opacity: 0.5;
+  opacity: 0.28;
 }
 .fn-note {
   position: absolute;

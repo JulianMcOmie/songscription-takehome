@@ -9,10 +9,13 @@ import { difficultyColors, fmtTime, previewWindow } from '@/lib/format';
 import { useApp } from './Providers';
 import type { Song } from '@/lib/types';
 
+const HOVER_DELAY = 500;
+
 export default function PianoCard({ song }: { song: Song }) {
   const router = useRouter();
   const { activeId, play, stop, toggleSaved } = useApp();
   const [hovered, setHovered] = useState(false);
+  const hoverTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const dc = difficultyColors(song.difficulty);
   const pct = Math.round(Math.max(0, Math.min(song.progress, 1)) * 100);
   const practiced = song.progress > 0;
@@ -27,6 +30,15 @@ export default function PianoCard({ song }: { song: Song }) {
     [song.durationSec],
   );
 
+  const enter = () => {
+    if (hoverTimer.current) clearTimeout(hoverTimer.current);
+    hoverTimer.current = setTimeout(() => setHovered(true), HOVER_DELAY);
+  };
+  const leave = () => {
+    if (hoverTimer.current) clearTimeout(hoverTimer.current);
+    setHovered(false);
+  };
+
   useEffect(() => {
     if (hovered) play(song, { from, until });
     else if (activeId === song.id) stop();
@@ -34,7 +46,10 @@ export default function PianoCard({ song }: { song: Song }) {
   }, [hovered]);
 
   useEffect(() => {
-    return () => { if (activeId === song.id) stop(); };
+    return () => {
+      if (hoverTimer.current) clearTimeout(hoverTimer.current);
+      if (activeId === song.id) stop();
+    };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
@@ -42,30 +57,37 @@ export default function PianoCard({ song }: { song: Song }) {
 
   return (
     <div
-      onMouseEnter={() => setHovered(true)}
-      onMouseLeave={() => setHovered(false)}
+      onMouseEnter={enter}
+      onMouseLeave={leave}
       onClick={open}
       style={{
         position: 'relative',
         width: '100%',
         height: '100%',
-        borderRadius: 9,
-        overflow: 'hidden',
         cursor: 'pointer',
-        background: '#0d1110',
-        border: `1px solid ${hovered ? 'rgba(255,255,255,.18)' : 'rgba(255,255,255,.07)'}`,
-        transition: 'transform .3s cubic-bezier(.2,.7,.2,1),box-shadow .3s,border-color .3s',
-        transform: hovered ? 'scale(1.22) translateY(-8px)' : 'none',
-        boxShadow: hovered ? '0 30px 70px rgba(0,0,0,.75)' : 'none',
-        zIndex: hovered ? 6 : 1,
+        zIndex: hovered ? 20 : 1,
+        transformOrigin: 'center top',
+        transform: hovered ? 'scale(1.08)' : 'none',
+        transition: 'transform .28s cubic-bezier(.2,.7,.2,1)',
         fontFamily: "'Hanken Grotesk',sans-serif",
       }}
     >
-      {/* roll area — shrinks to make room for the info panel on hover */}
-      <div style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: hovered ? '46%' : 0, overflow: 'hidden', transition: 'bottom .28s ease' }}>
-        <RollFace song={song} live={hovered} keyboardHeight={hovered ? 22 : 26} lookAhead={4} startAt={from} until={until} onTime={onTime} syncToAudio={activeId === song.id} />
+      {/* roll (the full card face — never squished) */}
+      <div
+        style={{
+          position: 'absolute',
+          inset: 0,
+          overflow: 'hidden',
+          background: '#0d1110',
+          borderRadius: hovered ? '9px 9px 0 0' : 9,
+          border: `1px solid ${hovered ? 'rgba(255,255,255,.18)' : 'rgba(255,255,255,.07)'}`,
+          borderBottom: hovered ? 'none' : undefined,
+          boxShadow: hovered ? '0 24px 50px rgba(0,0,0,.6)' : 'none',
+          transition: 'border-color .2s',
+        }}
+      >
+        <RollFace song={song} live={hovered} keyboardHeight={26} lookAhead={4} startAt={from} until={until} onTime={onTime} syncToAudio={activeId === song.id} />
 
-        {/* difficulty + length */}
         <div style={{ position: 'absolute', top: 0, left: 0, right: 0, padding: '10px 11px', display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', pointerEvents: 'none' }}>
           <span style={{ font: "600 10px/1 'Hanken Grotesk',sans-serif", letterSpacing: '.05em', textTransform: 'uppercase', padding: '4px 8px', borderRadius: 5, color: dc.color, background: dc.bg }}>{song.difficulty}</span>
           <span style={{ font: "600 11px/1 'Hanken Grotesk',sans-serif", color: '#e6e6ea', padding: '4px 7px', borderRadius: 5, background: 'rgba(0,0,0,.5)', opacity: hovered ? 0 : 1, transition: 'opacity .2s' }}>{fmtTime(song.durationSec)}</span>
@@ -80,43 +102,46 @@ export default function PianoCard({ song }: { song: Song }) {
         </div>
       </div>
 
-      {/* info panel — a distinct section beneath the roll (Netflix-style) */}
+      {/* info panel — added BELOW the roll on hover (doesn't squish the roll) */}
       <div
         style={{
           position: 'absolute',
+          top: '100%',
           left: 0,
           right: 0,
-          bottom: 0,
-          height: '46%',
-          padding: '8px 11px',
+          height: 88,
+          padding: '10px 12px',
           background: '#101216',
-          borderTop: '1px solid rgba(255,255,255,.08)',
+          border: '1px solid rgba(255,255,255,.18)',
+          borderTop: 'none',
+          borderRadius: '0 0 9px 9px',
+          boxShadow: '0 24px 50px rgba(0,0,0,.6)',
           display: 'flex',
           flexDirection: 'column',
           justifyContent: 'center',
-          gap: 5,
+          gap: 7,
           overflow: 'hidden',
           opacity: hovered ? 1 : 0,
-          transition: 'opacity .2s ease .06s',
+          transition: 'opacity .2s ease .04s',
           pointerEvents: hovered ? 'auto' : 'none',
         }}
       >
-        <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 7 }}>
           <button onClick={(e) => { e.stopPropagation(); open(); }} title="Practice" style={btn('#f4f4f5', '#0a0a0b')}>
-            <PlayIcon size={11} color="#0a0a0b" />
+            <PlayIcon size={12} color="#0a0a0b" />
           </button>
           <button onClick={(e) => { e.stopPropagation(); toggleSaved(song.id); }} title={song.saved ? 'Saved' : 'Save'} style={btn()}>
-            {song.saved ? <CheckIcon size={12} color="oklch(0.82 0.15 245)" /> : <PlusIcon size={12} />}
+            {song.saved ? <CheckIcon size={13} color="oklch(0.82 0.15 245)" /> : <PlusIcon size={13} />}
           </button>
           <button onClick={(e) => { e.stopPropagation(); open(); }} title="Details" style={btn()}>
-            <InfoIcon size={12} />
+            <InfoIcon size={13} />
           </button>
-          <span style={{ marginLeft: 'auto', font: "700 10.5px 'Hanken Grotesk',sans-serif", color: practiced ? 'oklch(0.85 0.15 245)' : '#7d7d85' }}>
+          <span style={{ marginLeft: 'auto', font: "700 11px 'Hanken Grotesk',sans-serif", color: practiced ? 'oklch(0.85 0.15 245)' : '#7d7d85' }}>
             {practiced ? `${pct}% learned` : 'New'}
           </span>
         </div>
-        <div style={{ font: "800 12.5px/1.1 'Archivo',sans-serif", color: '#f4f4f5', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{song.title}</div>
-        <div style={{ font: "500 10.5px 'Hanken Grotesk',sans-serif", color: '#9a9aa2', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+        <div style={{ font: "800 13px/1.1 'Archivo',sans-serif", color: '#f4f4f5', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{song.title}</div>
+        <div style={{ font: "500 11px 'Hanken Grotesk',sans-serif", color: '#9a9aa2', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
           {song.composer || 'Unknown'} · {song.keySig}
         </div>
       </div>
