@@ -82,10 +82,10 @@ button:hover {
   z-index: -1;
   pointer-events: none;
   overflow: hidden;
-  opacity: 0.28;
   /* amplitude of the perpetual bob; raised (smoothly) while a song plays */
   --fn-amp: 4deg;
   --fn-rise: 10px;
+  opacity: 0.28;
   transition: --fn-amp 0.6s ease, --fn-rise 0.6s ease;
 }
 .fn-layer.fn-playing {

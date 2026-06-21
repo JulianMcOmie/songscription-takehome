@@ -80,7 +80,7 @@ export default function Nav() {
             width: 36,
             height: 36,
             borderRadius: 9,
-            background: 'linear-gradient(135deg,#c93cff,#7b2ff7)',
+            background: '#7c3aed',
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'center',

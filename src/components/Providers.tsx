@@ -1,13 +1,13 @@
 'use client';
 
 import React, { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
-import { useRouter } from 'next/navigation';
+import { useRouter, usePathname } from 'next/navigation';
 import type { Song } from '@/lib/types';
 import { getAllSongs, putSong, updateSong as dbUpdate, deleteSong as dbDelete } from '@/lib/db';
 import { seedIfEmpty } from '@/lib/seed';
 import { parseMidi } from '@/lib/midi';
 import { makeSong } from '@/lib/song';
-import { playSong, stopSong, unlock } from '@/lib/audio';
+import { playSong, stopSong, unlock, pause, resume } from '@/lib/audio';
 import UploadOverlay from './UploadOverlay';
 import FloatingNotes from './FloatingNotes';
 
@@ -46,6 +46,7 @@ export function useApp(): AppCtx {
 
 export default function Providers({ children }: { children: React.ReactNode }) {
   const router = useRouter();
+  const pathname = usePathname();
   const [songs, setSongs] = useState<Song[]>([]);
   const [loading, setLoading] = useState(true);
   const [activeId, setActiveId] = useState<string | null>(null);
@@ -55,6 +56,23 @@ export default function Providers({ children }: { children: React.ReactNode }) {
   const [uploadName, setUploadName] = useState<string | null>(null);
   const [uploadError, setUploadError] = useState<string | null>(null);
   const lastFile = useRef<File | null>(null);
+  const pendingNav = useRef<string | null>(null);
+
+  // pause audio when the tab is hidden; resume when it's visible again
+  useEffect(() => {
+    const onVis = () => (document.hidden ? pause() : resume());
+    document.addEventListener('visibilitychange', onVis);
+    return () => document.removeEventListener('visibilitychange', onVis);
+  }, []);
+
+  // keep the transcribing overlay up until the new song's page is actually active
+  useEffect(() => {
+    if (pendingNav.current && pathname === `/song/${pendingNav.current}`) {
+      pendingNav.current = null;
+      setUploadStatus('idle');
+      setUploadName(null);
+    }
+  }, [pathname]);
 
   const refresh = useCallback(async () => {
     setSongs(await getAllSongs());
@@ -162,8 +180,9 @@ export default function Providers({ children }: { children: React.ReactNode }) {
         if (elapsed < TRANSCRIBE_MS) await new Promise((r) => setTimeout(r, TRANSCRIBE_MS - elapsed));
         await putSong(song, buf);
         await refresh();
-        setUploadStatus('idle');
-        setUploadName(null);
+        // navigate now but keep the overlay up until the new page is active
+        // (cleared by the pathname effect) so it doesn't flash an empty frame
+        pendingNav.current = song.id;
         router.push(`/song/${song.id}`);
       } catch (err) {
         // hold the animation briefly so the failure doesn't flash

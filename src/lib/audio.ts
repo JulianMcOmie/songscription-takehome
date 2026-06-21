@@ -102,6 +102,16 @@ export function isRunning(): boolean {
   return Tone.Transport.state === 'started';
 }
 
+/** pause playback (e.g. when the tab is hidden), keeping the position */
+export function pause(): void {
+  if (Tone.Transport.state === 'started') Tone.Transport.pause();
+}
+
+/** resume from a pause if a song is loaded */
+export function resume(): void {
+  if (part && Tone.Transport.state === 'paused') Tone.Transport.start();
+}
+
 export function getActiveId(): string | null {
   return activeId;
 }
