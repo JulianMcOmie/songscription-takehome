@@ -1,10 +1,28 @@
-import React from 'react';
-import { SearchIcon, UploadIcon } from './icons';
+'use client';
+
+import React, { useRef } from 'react';
+import Link from 'next/link';
+import { usePathname } from 'next/navigation';
+import { UploadIcon } from './icons';
 import AnythingPianoLogo from './AnythingPianoLogo';
+import { useApp } from './Providers';
 
-const NAV_LINKS = ['Home', 'My Library', 'Genres', 'Difficulty', 'Continue'];
+const LINKS = [
+  { label: 'Home', href: '/' },
+  { label: 'Library', href: '/library' },
+];
 
-export default function Nav({ onUpload }: { onUpload: () => void }) {
+export default function Nav() {
+  const pathname = usePathname();
+  const { startUpload } = useApp();
+  const fileRef = useRef<HTMLInputElement>(null);
+
+  const onPick = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const f = e.target.files?.[0];
+    if (f) startUpload(f);
+    e.target.value = '';
+  };
+
   return (
     <div
       style={{
@@ -22,36 +40,24 @@ export default function Nav({ onUpload }: { onUpload: () => void }) {
       }}
     >
       <div style={{ display: 'flex', alignItems: 'center', gap: 42 }}>
-        <a href="#" aria-label="anything piano — home" style={{ display: 'flex', alignItems: 'center' }}>
+        <Link href="/" aria-label="anything piano — home" style={{ display: 'flex', alignItems: 'center' }}>
           <AnythingPianoLogo style={{ width: 173, height: 30 }} />
-        </a>
+        </Link>
         <div style={{ display: 'flex', gap: 26, font: "500 14px 'Hanken Grotesk',sans-serif" }}>
-          {NAV_LINKS.map((link, i) => (
-            <span key={link} style={{ color: i === 0 ? '#f4f4f5' : '#9a9aa2', cursor: 'pointer' }}>
-              {link}
-            </span>
-          ))}
+          {LINKS.map((l) => {
+            const active = l.href === '/' ? pathname === '/' : pathname.startsWith(l.href);
+            return (
+              <Link key={l.href} href={l.href} style={{ color: active ? '#f4f4f5' : '#9a9aa2', fontWeight: active ? 700 : 500, textDecoration: 'none' }}>
+                {l.label}
+              </Link>
+            );
+          })}
         </div>
       </div>
       <div style={{ display: 'flex', alignItems: 'center', gap: 16 }}>
+        <input ref={fileRef} type="file" accept=".mid,.midi" onChange={onPick} style={{ display: 'none' }} />
         <button
-          style={{
-            width: 38,
-            height: 38,
-            borderRadius: '50%',
-            border: '1px solid rgba(255,255,255,.12)',
-            background: 'rgba(255,255,255,.04)',
-            color: '#cfcfd4',
-            cursor: 'pointer',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-          }}
-        >
-          <SearchIcon />
-        </button>
-        <button
-          onClick={onUpload}
+          onClick={() => fileRef.current?.click()}
           style={{
             display: 'flex',
             alignItems: 'center',
@@ -67,7 +73,7 @@ export default function Nav({ onUpload }: { onUpload: () => void }) {
           }}
         >
           <UploadIcon size={15} color="#06140d" />
-          Upload MIDI
+          Upload song
         </button>
         <div
           style={{
@@ -80,7 +86,6 @@ export default function Nav({ onUpload }: { onUpload: () => void }) {
             justifyContent: 'center',
             font: "700 13px 'Archivo',sans-serif",
             color: '#fff',
-            cursor: 'pointer',
           }}
         >
           JM

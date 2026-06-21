@@ -1,0 +1,115 @@
+'use client';
+
+import React, { useEffect } from 'react';
+import { useParams, useRouter } from 'next/navigation';
+import { RollFace } from '@/components/SongFace';
+import EqBars from '@/components/EqBars';
+import { PlayIcon, HeartIcon, CheckIcon } from '@/components/icons';
+import { useApp } from '@/components/Providers';
+import { difficultyColors, fmtTime } from '@/lib/format';
+
+const PITCH = ['C', 'C♯', 'D', 'D♯', 'E', 'F', 'F♯', 'G', 'G♯', 'A', 'A♯', 'B'];
+const pitchName = (m: number) => `${PITCH[((m % 12) + 12) % 12]}${Math.floor(m / 12) - 1}`;
+
+function Stat({ label, value }: { label: string; value: string }) {
+  return (
+    <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
+      <span style={{ font: "600 11px 'Hanken Grotesk',sans-serif", letterSpacing: '.1em', textTransform: 'uppercase', color: '#6b6b73' }}>{label}</span>
+      <span style={{ font: "600 15px 'Hanken Grotesk',sans-serif", color: '#e8e8ec' }}>{value}</span>
+    </div>
+  );
+}
+
+export default function SongDetailsPage() {
+  const { id } = useParams<{ id: string }>();
+  const router = useRouter();
+  const { songs, loading, activeId, play, stop, markPracticed, toggleSaved, remove } = useApp();
+  const song = songs.find((s) => s.id === id);
+
+  useEffect(() => {
+    if (song) play(song);
+    return () => stop();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [song?.id]);
+
+  if (loading) return <div style={{ height: '80vh', display: 'grid', placeItems: 'center', color: '#7d7d85' }}>Loading…</div>;
+  if (!song) {
+    return (
+      <div style={{ height: '80vh', display: 'grid', placeItems: 'center', gap: 14, textAlign: 'center' }}>
+        <span style={{ font: "700 20px 'Archivo',sans-serif", color: '#f4f4f5' }}>Song not found</span>
+        <button onClick={() => router.push('/library')} style={ghost}>Back to library</button>
+      </div>
+    );
+  }
+
+  const dc = difficultyColors(song.difficulty);
+  const pct = Math.round(song.progress * 100);
+  const playing = activeId === song.id;
+
+  return (
+    <main style={{ minHeight: '100vh', maxWidth: 1180, margin: '0 auto', padding: '92px 32px 80px' }}>
+      <button onClick={() => router.back()} style={{ ...ghost, marginBottom: 18 }}>← Back</button>
+
+      {/* big auto-playing roll */}
+      <div style={{ position: 'relative', width: '100%', aspectRatio: '16 / 7', minHeight: 320, borderRadius: 16, overflow: 'hidden', background: '#0d1110', boxShadow: '0 30px 80px rgba(0,0,0,.5)' }}>
+        <RollFace song={song} live keyboardHeight={64} lookAhead={6} large />
+        {playing && (
+          <div style={{ position: 'absolute', top: 16, left: 16, display: 'flex', alignItems: 'center', gap: 9, padding: '7px 12px', borderRadius: 999, background: 'rgba(7,8,9,.55)', backdropFilter: 'blur(6px)', border: '1px solid rgba(255,255,255,.1)' }}>
+            <EqBars color="oklch(0.82 0.15 152)" count={3} height={13} />
+            <span style={{ font: "600 12px 'Hanken Grotesk',sans-serif", color: '#e6e6ea' }}>Now playing</span>
+          </div>
+        )}
+      </div>
+
+      {/* title + actions */}
+      <div style={{ display: 'flex', alignItems: 'flex-end', justifyContent: 'space-between', gap: 20, flexWrap: 'wrap', marginTop: 26 }}>
+        <div>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 8 }}>
+            <span style={{ padding: '3px 10px', borderRadius: 5, font: "700 12px 'Hanken Grotesk',sans-serif", letterSpacing: '.04em', textTransform: 'uppercase', color: dc.color, background: dc.bg }}>{song.difficulty}</span>
+            {pct > 0 && <span style={{ font: "600 13px 'Hanken Grotesk',sans-serif", color: 'oklch(0.85 0.15 152)' }}>{pct}% learned</span>}
+          </div>
+          <h1 style={{ font: "800 38px 'Archivo',sans-serif", margin: 0, color: '#f6f6f7' }}>{song.title}</h1>
+          {song.composer && <div style={{ font: "500 15px 'Hanken Grotesk',sans-serif", color: '#9a9aa2', marginTop: 6 }}>{song.composer}</div>}
+        </div>
+        <div style={{ display: 'flex', gap: 12 }}>
+          <button onClick={() => markPracticed(song.id)} style={primary}>
+            <PlayIcon size={16} color="#0a0a0b" /> {pct > 0 ? 'Resume practicing' : 'Start practicing'}
+          </button>
+          <button onClick={() => toggleSaved(song.id)} style={ghost}>
+            {song.saved ? <CheckIcon size={15} color="oklch(0.82 0.15 152)" /> : <HeartIcon size={15} />} {song.saved ? 'Saved' : 'Save'}
+          </button>
+        </div>
+      </div>
+
+      {/* details grid + description */}
+      <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0,1fr) 320px', gap: 40, marginTop: 36, alignItems: 'start' }}>
+        <div>
+          <h2 style={{ font: "700 16px 'Archivo',sans-serif", color: '#cfcfd4', margin: '0 0 10px' }}>About this piece</h2>
+          <p style={{ font: "400 15px/1.65 'Hanken Grotesk',sans-serif", color: '#b6b6bd', margin: 0, textWrap: 'pretty' }}>{song.description}</p>
+        </div>
+        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 20, padding: 22, borderRadius: 14, background: 'rgba(255,255,255,.03)', border: '1px solid rgba(255,255,255,.07)' }}>
+          <Stat label="Length" value={fmtTime(song.durationSec)} />
+          <Stat label="Tempo" value={`${song.bpm} BPM`} />
+          <Stat label="Key" value={song.keySig} />
+          <Stat label="Genre" value={song.genre} />
+          <Stat label="Notes" value={`${song.noteCount}`} />
+          <Stat label="Range" value={`${pitchName(song.pitchRange[0])}–${pitchName(song.pitchRange[1])}`} />
+          <Stat label="Hands" value={song.handCount === 1 ? '1 hand' : `${song.handCount} hands`} />
+          <Stat label="Difficulty" value={song.difficulty} />
+        </div>
+      </div>
+
+      <div style={{ marginTop: 40 }}>
+        <button
+          onClick={() => { if (confirm(`Remove "${song.title}" from your library?`)) { remove(song.id); router.push('/library'); } }}
+          style={{ border: '1px solid rgba(255,80,80,.3)', background: 'transparent', color: 'oklch(0.7 0.17 25)', font: "600 13px 'Hanken Grotesk',sans-serif", padding: '9px 16px', borderRadius: 8, cursor: 'pointer' }}
+        >
+          Remove from library
+        </button>
+      </div>
+    </main>
+  );
+}
+
+const primary: React.CSSProperties = { display: 'flex', alignItems: 'center', gap: 9, border: 'none', cursor: 'pointer', background: '#f4f4f5', color: '#0a0a0b', font: "700 14px 'Hanken Grotesk',sans-serif", padding: '12px 22px', borderRadius: 8 };
+const ghost: React.CSSProperties = { display: 'inline-flex', alignItems: 'center', gap: 9, border: '1px solid rgba(255,255,255,.2)', cursor: 'pointer', background: 'rgba(255,255,255,.06)', color: '#f4f4f5', font: "600 14px 'Hanken Grotesk',sans-serif", padding: '10px 18px', borderRadius: 8 };

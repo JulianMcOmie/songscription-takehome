@@ -19,6 +19,8 @@ body {
   padding: 0;
   background: #0a0a0b;
   min-height: 100vh;
+  color: #f4f4f5;
+  font-family: 'Hanken Grotesk', sans-serif;
 }
 
 /* hide horizontal scrollbars on the Netflix-style carousels */
@@ -51,4 +53,41 @@ body {
   50% {
     transform: scaleY(1);
   }
+}
+
+/* transcribing overlay: notes pulse one at a time */
+@keyframes pr-note-pulse {
+  0%, 100% { opacity: 0.3; transform: scale(0.9); }
+  50% { opacity: 1; transform: scale(1.15); }
+}
+.pr-ellipsis {
+  animation: pr-ellipsis-fade 1.2s steps(1, end) infinite;
+}
+@keyframes pr-ellipsis-fade {
+  0% { opacity: 0.2; }
+  50% { opacity: 1; }
+  100% { opacity: 0.2; }
+}
+
+/* piano keys (lit via .pr-lit, toggled imperatively as notes hit the line) */
+.pr-white-key {
+  background: linear-gradient(180deg, #fafafa, #e6e6ea 72%, #cfcfd4);
+  border-left: 1px solid rgba(8, 8, 12, 0.85);
+  border-radius: 0 0 2px 2px;
+  box-shadow: inset 0 -3px 5px rgba(0, 0, 0, 0.14);
+  transition: background 60ms linear, box-shadow 60ms linear;
+}
+.pr-white-key.pr-lit {
+  background: linear-gradient(180deg, #e6d8ff, #ffb3f0 60%, #ff7ad9);
+  box-shadow: 0 0 12px rgba(255, 120, 220, 0.85);
+}
+.pr-black-key {
+  background: linear-gradient(180deg, #33333b, #101015);
+  border-radius: 0 0 2px 2px;
+  box-shadow: 0 2px 3px rgba(0, 0, 0, 0.6);
+  transition: background 60ms linear, box-shadow 60ms linear;
+}
+.pr-black-key.pr-lit {
+  background: linear-gradient(180deg, #6ad6ff, #1f7fc0);
+  box-shadow: 0 0 11px rgba(57, 212, 255, 0.9);
 }

@@ -92,3 +92,26 @@ export function CloseIcon({ size = 15, color = 'currentColor' }: IconProps) {
     </svg>
   );
 }
+
+export function HeartIcon({ size = 15, color = 'currentColor', filled = false }: IconProps & { filled?: boolean }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24">
+      <path
+        d="M12 21s-7.5-4.6-10-9.2C.4 8.4 2 5 5.2 5c2 0 3.3 1.1 4.1 2.3l.7 1 .7-1C11.5 6.1 12.8 5 14.8 5 18 5 19.6 8.4 22 11.8 19.5 16.4 12 21 12 21z"
+        fill={filled ? color : 'none'}
+        stroke={color}
+        strokeWidth="1.7"
+        strokeLinejoin="round"
+      />
+    </svg>
+  );
+}
+
+export function SearchIconLg({ size = 18, color = 'currentColor' }: IconProps) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24">
+      <circle cx="11" cy="11" r="7" fill="none" stroke={color} strokeWidth="1.8" />
+      <path d="M16 16l5 5" stroke={color} strokeWidth="1.8" strokeLinecap="round" />
+    </svg>
+  );
+}
