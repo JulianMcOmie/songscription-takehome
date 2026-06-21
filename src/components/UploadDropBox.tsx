@@ -21,7 +21,7 @@ export default function UploadDropBox({ width = 420 }: { width?: number }) {
         padding: '44px 28px',
         borderRadius: 16,
         border: '1.5px dashed rgba(255,255,255,.2)',
-        background: 'rgba(255,255,255,.015)',
+        background: '#101216',
         cursor: 'pointer',
         textAlign: 'center',
       }}
