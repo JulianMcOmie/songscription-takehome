@@ -4,45 +4,12 @@ import React, { useMemo, useState } from 'react';
 import PianoCard from '@/components/PianoCard';
 import EmptyLibrary from '@/components/EmptyLibrary';
 import { GridSkeleton } from '@/components/Skeletons';
-import { SearchIconLg, HeartIcon } from '@/components/icons';
+import FilterDropdown from '@/components/FilterDropdown';
+import { SearchIconLg, CheckIcon } from '@/components/icons';
 import { useApp } from '@/components/Providers';
 import { DIFFICULTIES, GENRES, KEYS, LENGTH_BUCKETS, lengthBucket } from '@/lib/format';
 
-type Chip = { label: string; value: string };
-
-function ChipRow({ label, options, value, onChange }: { label: string; options: Chip[]; value: string; onChange: (v: string) => void }) {
-  return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: 9 }}>
-      <span style={{ font: "600 11px 'Hanken Grotesk',sans-serif", letterSpacing: '.12em', textTransform: 'uppercase', color: '#6b6b73' }}>{label}</span>
-      <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-        {options.map((opt) => {
-          const active = value === opt.value;
-          return (
-            <button
-              key={opt.value || 'all'}
-              onClick={() => onChange(opt.value)}
-              style={{
-                font: "600 13px 'Hanken Grotesk',sans-serif",
-                padding: '7px 14px',
-                borderRadius: 999,
-                cursor: 'pointer',
-                whiteSpace: 'nowrap',
-                transition: 'all .15s',
-                border: active ? '1px solid oklch(0.82 0.15 152 / 0.5)' : '1px solid rgba(255,255,255,.14)',
-                background: active ? 'oklch(0.82 0.15 152 / 0.15)' : 'rgba(255,255,255,.03)',
-                color: active ? 'oklch(0.87 0.14 152)' : '#b9b9c0',
-              }}
-            >
-              {opt.label}
-            </button>
-          );
-        })}
-      </div>
-    </div>
-  );
-}
-
-const ALL: Chip = { label: 'All', value: '' };
+const ALL = { label: 'All', value: '' };
 
 export default function LibraryPage() {
   const { songs, loading } = useApp();
@@ -69,43 +36,51 @@ export default function LibraryPage() {
     );
   }, [songs, q, difficulty, genre, length, musicalKey, savedOnly]);
 
+  const anyActive = !!(difficulty || genre || length || musicalKey || savedOnly || q);
   const reset = () => { setQ(''); setDifficulty(''); setGenre(''); setLength(''); setKey(''); setSavedOnly(false); };
 
   if (!loading && songs.length === 0) return <EmptyLibrary />;
 
   return (
     <main style={{ minHeight: '100vh', padding: '94px 48px 80px' }}>
-      <div style={{ display: 'flex', alignItems: 'baseline', gap: 14, marginBottom: 24 }}>
+      <div style={{ display: 'flex', alignItems: 'baseline', gap: 14, marginBottom: 22 }}>
         <h1 style={{ font: "800 30px 'Archivo',sans-serif", color: '#f4f4f5', margin: 0 }}>Library</h1>
         <span style={{ font: "500 14px 'Hanken Grotesk',sans-serif", color: '#7d7d85' }}>{results.length} of {songs.length} pieces</span>
       </div>
 
       {/* search */}
-      <div style={{ position: 'relative', maxWidth: 440, marginBottom: 22 }}>
+      <div style={{ position: 'relative', maxWidth: 440, marginBottom: 16 }}>
         <span style={{ position: 'absolute', left: 14, top: '50%', transform: 'translateY(-50%)', color: '#6b6b73' }}><SearchIconLg size={18} /></span>
         <input
           value={q}
           onChange={(e) => setQ(e.target.value)}
           placeholder="Search by title or composer…"
-          style={{ width: '100%', padding: '12px 14px 12px 42px', borderRadius: 10, border: '1px solid rgba(255,255,255,.14)', background: 'rgba(255,255,255,.04)', color: '#f4f4f5', font: "500 14px 'Hanken Grotesk',sans-serif", outline: 'none' }}
+          style={{ width: '100%', padding: '11px 14px 11px 42px', borderRadius: 999, border: '1px solid rgba(255,255,255,.14)', background: 'rgba(255,255,255,.04)', color: '#f4f4f5', font: "500 14px 'Hanken Grotesk',sans-serif", outline: 'none' }}
         />
       </div>
 
-      {/* filters */}
-      <div style={{ display: 'flex', flexWrap: 'wrap', gap: 26, alignItems: 'flex-start', marginBottom: 30 }}>
-        <ChipRow label="Difficulty" value={difficulty} onChange={setDifficulty} options={[ALL, ...DIFFICULTIES.map((d) => ({ label: d, value: d }))]} />
-        <ChipRow label="Length" value={length} onChange={setLength} options={[ALL, ...LENGTH_BUCKETS.map((l) => ({ label: l, value: l }))]} />
-        {genresPresent.length > 0 && <ChipRow label="Genre" value={genre} onChange={setGenre} options={[ALL, ...genresPresent.map((g) => ({ label: g, value: g }))]} />}
-        {keysPresent.length > 0 && <ChipRow label="Key" value={musicalKey} onChange={setKey} options={[ALL, ...keysPresent.map((k) => ({ label: k, value: k }))]} />}
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 9 }}>
-          <span style={{ font: "600 11px 'Hanken Grotesk',sans-serif", letterSpacing: '.12em', textTransform: 'uppercase', color: '#6b6b73' }}>Saved</span>
-          <button
-            onClick={() => setSavedOnly((v) => !v)}
-            style={{ display: 'flex', alignItems: 'center', gap: 7, font: "600 13px 'Hanken Grotesk',sans-serif", padding: '7px 14px', borderRadius: 999, cursor: 'pointer', border: savedOnly ? '1px solid oklch(0.82 0.15 152 / 0.5)' : '1px solid rgba(255,255,255,.14)', background: savedOnly ? 'oklch(0.82 0.15 152 / 0.15)' : 'rgba(255,255,255,.03)', color: savedOnly ? 'oklch(0.87 0.14 152)' : '#b9b9c0' }}
-          >
-            <HeartIcon size={13} filled={savedOnly} /> Saved only
+      {/* AllTrails-style dropdown filter row */}
+      <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap', alignItems: 'center', marginBottom: 30 }}>
+        <FilterDropdown label="Difficulty" value={difficulty} onChange={setDifficulty} options={[ALL, ...DIFFICULTIES.map((d) => ({ label: d, value: d }))]} />
+        <FilterDropdown label="Length" value={length} onChange={setLength} options={[ALL, ...LENGTH_BUCKETS.map((l) => ({ label: l, value: l }))]} />
+        {genresPresent.length > 0 && <FilterDropdown label="Genre" value={genre} onChange={setGenre} options={[ALL, ...genresPresent.map((g) => ({ label: g, value: g }))]} />}
+        {keysPresent.length > 0 && <FilterDropdown label="Key" value={musicalKey} onChange={setKey} options={[ALL, ...keysPresent.map((k) => ({ label: k, value: k }))]} />}
+        <button
+          onClick={() => setSavedOnly((v) => !v)}
+          style={{
+            display: 'flex', alignItems: 'center', gap: 8, font: "600 13.5px 'Hanken Grotesk',sans-serif", padding: '9px 14px', borderRadius: 999, cursor: 'pointer',
+            border: savedOnly ? '1px solid oklch(0.82 0.15 152 / 0.55)' : '1px solid rgba(255,255,255,.16)',
+            background: savedOnly ? 'oklch(0.82 0.15 152 / 0.14)' : 'rgba(255,255,255,.04)',
+            color: savedOnly ? 'oklch(0.88 0.14 152)' : '#dcdce0',
+          }}
+        >
+          {savedOnly && <CheckIcon size={13} color="oklch(0.82 0.15 152)" />} Saved
+        </button>
+        {anyActive && (
+          <button onClick={reset} style={{ font: "600 13.5px 'Hanken Grotesk',sans-serif", padding: '9px 14px', borderRadius: 999, cursor: 'pointer', border: 'none', background: 'transparent', color: '#9a9aa2', textDecoration: 'underline' }}>
+            Clear all
           </button>
-        </div>
+        )}
       </div>
 
       {/* grid */}

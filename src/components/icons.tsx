@@ -107,6 +107,30 @@ export function HeartIcon({ size = 15, color = 'currentColor', filled = false }:
   );
 }
 
+export function SpeakerIcon({ size = 16, color = 'currentColor', muted = false }: IconProps & { muted?: boolean }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24">
+      <path d="M4 9v6h4l5 4V5L8 9H4z" fill={color} stroke={color} strokeWidth="1.4" strokeLinejoin="round" />
+      {muted ? (
+        <path d="M16 9l5 6M21 9l-5 6" stroke={color} strokeWidth="1.7" strokeLinecap="round" />
+      ) : (
+        <>
+          <path d="M16.5 8.5a5 5 0 010 7" fill="none" stroke={color} strokeWidth="1.7" strokeLinecap="round" />
+          <path d="M19 6a8.5 8.5 0 010 12" fill="none" stroke={color} strokeWidth="1.7" strokeLinecap="round" />
+        </>
+      )}
+    </svg>
+  );
+}
+
+export function ChevronDownIcon({ size = 16, color = 'currentColor' }: IconProps) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 16 16">
+      <path d="M3.5 6l4.5 4.5L12.5 6" fill="none" stroke={color} strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" />
+    </svg>
+  );
+}
+
 export function SearchIconLg({ size = 18, color = 'currentColor' }: IconProps) {
   return (
     <svg width={size} height={size} viewBox="0 0 24 24">

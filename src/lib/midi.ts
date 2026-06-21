@@ -116,7 +116,7 @@ export function parseMidi(buf: ArrayBuffer, filename: string): ParsedMidi {
 
   const octaves = ((hi - lo) / 12).toFixed(1);
   const description =
-    `${difficulty} piece in ${keySig}, ${Math.round(durationSec)}s long at ${bpm} BPM. ` +
+    `${difficulty} piece in ${keySig}, ${Math.round(durationSec)}s long. ` +
     `Spans ${octaves} octaves across ${handCount === 1 ? 'one hand' : `${handCount} hands`}, ` +
     `${maxPoly <= 1 ? 'single-note melody' : `up to ${maxPoly}-note chords`}.`;
 

@@ -3,7 +3,8 @@
 import React, { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { RollFace } from './SongFace';
-import { PlayIcon, InfoIcon, HeartIcon } from './icons';
+import MuteButton from './MuteButton';
+import { PlayIcon, InfoIcon, PlusIcon, CheckIcon } from './icons';
 import { difficultyColors, fmtTime } from '@/lib/format';
 import { useApp } from './Providers';
 import type { Song } from '@/lib/types';
@@ -14,7 +15,8 @@ export default function PianoCard({ song }: { song: Song }) {
   const [hovered, setHovered] = useState(false);
   const dc = difficultyColors(song.difficulty);
   const pct = Math.round(song.progress * 100);
-  const learnedUntil = song.progress > 0 ? song.progress * song.durationSec : undefined;
+  const practiced = song.progress > 0;
+  const learnedUntil = practiced ? song.progress * song.durationSec : undefined;
 
   useEffect(() => {
     if (hovered) play(song, { until: learnedUntil });
@@ -22,11 +24,8 @@ export default function PianoCard({ song }: { song: Song }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [hovered]);
 
-  // stop audio if this card unmounts while it's the active one
   useEffect(() => {
-    return () => {
-      if (activeId === song.id) stop();
-    };
+    return () => { if (activeId === song.id) stop(); };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
@@ -53,112 +52,73 @@ export default function PianoCard({ song }: { song: Song }) {
         fontFamily: "'Hanken Grotesk',sans-serif",
       }}
     >
-      <RollFace song={song} live={hovered} keyboardHeight={28} lookAhead={4} until={learnedUntil} />
+      <RollFace song={song} live={hovered} keyboardHeight={26} lookAhead={4} until={learnedUntil} />
 
       {/* top badges */}
-      <div
-        style={{
-          position: 'absolute',
-          top: 0,
-          left: 0,
-          right: 0,
-          padding: '11px 12px',
-          display: 'flex',
-          justifyContent: 'space-between',
-          alignItems: 'flex-start',
-          pointerEvents: 'none',
-          background: 'linear-gradient(180deg,rgba(8,9,10,.55),transparent 70%)',
-        }}
-      >
-        <span
-          style={{
-            font: "600 10.5px/1 'Hanken Grotesk',sans-serif",
-            letterSpacing: '.05em',
-            textTransform: 'uppercase',
-            padding: '4px 8px',
-            borderRadius: 5,
-            color: dc.color,
-            background: dc.bg,
-          }}
-        >
-          {song.difficulty}
-        </span>
-        <span style={{ font: "600 11px/1 'Hanken Grotesk',sans-serif", color: '#e6e6ea', padding: '4px 7px', borderRadius: 5, background: 'rgba(0,0,0,.5)', opacity: hovered ? 0 : 1, transition: 'opacity .2s' }}>
-          {fmtTime(song.durationSec)}
-        </span>
+      <div style={{ position: 'absolute', top: 0, left: 0, right: 0, padding: '10px 11px', display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', pointerEvents: 'none' }}>
+        <span style={{ font: "600 10px/1 'Hanken Grotesk',sans-serif", letterSpacing: '.05em', textTransform: 'uppercase', padding: '4px 8px', borderRadius: 5, color: dc.color, background: dc.bg }}>{song.difficulty}</span>
+        <span style={{ font: "600 11px/1 'Hanken Grotesk',sans-serif", color: '#e6e6ea', padding: '4px 7px', borderRadius: 5, background: 'rgba(0,0,0,.5)', opacity: hovered ? 0 : 1, transition: 'opacity .2s' }}>{fmtTime(song.durationSec)}</span>
       </div>
 
-      {/* save toggle (appears on hover) */}
-      <button
-        title={song.saved ? 'Saved' : 'Save'}
-        onClick={(e) => { e.stopPropagation(); toggleSaved(song.id); }}
-        style={{
-          position: 'absolute',
-          top: 10,
-          right: 10,
-          width: 30,
-          height: 30,
-          borderRadius: '50%',
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'center',
-          cursor: 'pointer',
-          border: '1px solid rgba(255,255,255,.25)',
-          background: 'rgba(8,9,10,.6)',
-          color: song.saved ? 'oklch(0.82 0.15 152)' : '#e6e6ea',
-          opacity: hovered || song.saved ? 1 : 0,
-          transition: 'opacity .2s',
-        }}
-      >
-        <HeartIcon size={14} filled={song.saved} />
-      </button>
+      {/* mute (on hover) */}
+      {hovered && <MuteButton size={30} style={{ position: 'absolute', top: 9, right: 9 }} />}
 
-      {/* hover panel */}
+      {/* compact hover bar — kept low so it doesn't cover the roll */}
       <div
         style={{
           position: 'absolute',
           left: 0,
           right: 0,
           bottom: 0,
-          padding: '30px 12px 12px',
+          padding: '20px 11px 11px',
           opacity: hovered ? 1 : 0,
-          transform: hovered ? 'translateY(0)' : 'translateY(8px)',
-          transition: '.3s',
-          background: 'linear-gradient(0deg,rgba(7,8,9,.97) 36%,rgba(7,8,9,0))',
+          transition: 'opacity .25s',
+          background: 'linear-gradient(0deg,rgba(6,7,9,.96) 30%,rgba(6,7,9,0))',
           pointerEvents: hovered ? 'auto' : 'none',
         }}
       >
-        <div style={{ font: "800 14px/1.15 'Archivo',sans-serif", color: '#f4f4f5', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
-          {song.title}
-        </div>
-        <div style={{ font: "500 11.5px 'Hanken Grotesk',sans-serif", color: '#9a9aa2', marginTop: 2 }}>
-          {song.composer ? `${song.composer} · ` : ''}{song.genre} · {song.keySig}
-        </div>
-
-        <div style={{ display: 'flex', gap: 8, marginTop: 10, alignItems: 'center' }}>
-          <button
-            onClick={(e) => { e.stopPropagation(); open(); }}
-            style={{ display: 'flex', alignItems: 'center', gap: 6, border: 'none', cursor: 'pointer', background: '#f4f4f5', color: '#0a0a0b', font: "700 12px 'Hanken Grotesk',sans-serif", padding: '7px 12px', borderRadius: 6 }}
-          >
-            <PlayIcon size={11} color="#0a0a0b" /> Practice
-          </button>
-          <button
-            onClick={(e) => { e.stopPropagation(); open(); }}
-            title="Details"
-            style={{ width: 30, height: 30, borderRadius: '50%', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', background: 'rgba(255,255,255,.08)', border: '1.5px solid rgba(255,255,255,.3)', color: '#f4f4f5' }}
-          >
-            <InfoIcon size={14} />
-          </button>
-          <span style={{ marginLeft: 'auto', font: "600 11px 'Hanken Grotesk',sans-serif", color: pct > 0 ? 'oklch(0.85 0.15 152)' : '#7d7d85' }}>
-            {pct}% learned
-          </span>
+        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
+          <div style={{ minWidth: 0 }}>
+            <div style={{ font: "800 13px/1.1 'Archivo',sans-serif", color: '#f4f4f5', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{song.title}</div>
+            <div style={{ font: "500 11px 'Hanken Grotesk',sans-serif", color: '#9a9aa2', marginTop: 2, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+              {song.genre} · {song.keySig}{practiced ? ` · ${pct}% learned` : ''}
+            </div>
+          </div>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 7, flex: '0 0 auto' }}>
+            <button onClick={(e) => { e.stopPropagation(); open(); }} title="Practice" style={iconBtn('#f4f4f5', '#0a0a0b')}>
+              <PlayIcon size={12} color="#0a0a0b" />
+            </button>
+            <button onClick={(e) => { e.stopPropagation(); toggleSaved(song.id); }} title={song.saved ? 'Saved' : 'Save'} style={iconBtn()}>
+              {song.saved ? <CheckIcon size={13} color="oklch(0.82 0.15 152)" /> : <PlusIcon size={13} />}
+            </button>
+            <button onClick={(e) => { e.stopPropagation(); open(); }} title="Details" style={iconBtn()}>
+              <InfoIcon size={13} />
+            </button>
+          </div>
         </div>
       </div>
 
-      {/* learned timeline (Netflix-style bottom bar) */}
-      <div style={{ position: 'absolute', left: 0, right: 0, bottom: 0, height: 3, background: 'rgba(255,255,255,.14)', zIndex: 5 }}>
-        <div style={{ height: '100%', width: `${pct}%`, background: 'oklch(0.82 0.15 152)', boxShadow: '0 0 8px oklch(0.8 0.16 152 / .7)' }} />
-      </div>
+      {/* learned progress (only if practiced) */}
+      {practiced && (
+        <div style={{ position: 'absolute', left: 0, right: 0, bottom: 0, height: 3, background: 'rgba(255,255,255,.14)', zIndex: 5 }}>
+          <div style={{ height: '100%', width: `${pct}%`, background: 'oklch(0.82 0.15 152)', boxShadow: '0 0 8px oklch(0.8 0.16 152 / .7)' }} />
+        </div>
+      )}
     </div>
   );
+}
+
+function iconBtn(bg = 'rgba(255,255,255,.12)', color = '#f4f4f5'): React.CSSProperties {
+  return {
+    width: 28,
+    height: 28,
+    borderRadius: '50%',
+    cursor: 'pointer',
+    display: 'flex',
+    alignItems: 'center',
+    justifyContent: 'center',
+    background: bg,
+    border: bg.startsWith('rgba') ? '1.5px solid rgba(255,255,255,.35)' : 'none',
+    color,
+  };
 }

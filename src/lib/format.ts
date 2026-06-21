@@ -13,6 +13,11 @@ export const KEYS = [
 export type LengthBucket = 'Short' | 'Medium' | 'Long';
 export const LENGTH_BUCKETS: LengthBucket[] = ['Short', 'Medium', 'Long'];
 
+/** strip any "… at NNN BPM" clause from older stored descriptions */
+export function cleanDescription(d: string): string {
+  return d.replace(/,?\s*at\s*\d+\s*BPM/i, '');
+}
+
 export function fmtTime(sec: number): string {
   const m = Math.floor(sec / 60);
   const s = Math.round(sec % 60);

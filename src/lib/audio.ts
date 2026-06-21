@@ -7,6 +7,7 @@ import type { ParsedNote } from './types';
 let synth: Tone.PolySynth | null = null;
 let part: Tone.Part | null = null;
 let activeId: string | null = null;
+let muted = false;
 const listeners = new Set<() => void>();
 
 async function ensure() {
@@ -19,6 +20,22 @@ async function ensure() {
       volume: -9,
     }).connect(reverb);
   }
+  Tone.getDestination().mute = muted;
+}
+
+/** resume the audio context (must be called from a user gesture) */
+export async function unlock(): Promise<void> {
+  await Tone.start();
+}
+
+export function setMuted(value: boolean): void {
+  muted = value;
+  Tone.getDestination().mute = value;
+  notify();
+}
+
+export function isMuted(): boolean {
+  return muted;
 }
 
 function notify() {

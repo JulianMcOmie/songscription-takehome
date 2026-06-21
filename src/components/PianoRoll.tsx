@@ -115,19 +115,7 @@ export default function PianoRoll({
     if (fallH <= 0) return;
     const pps = fallH / lookAhead;
 
-    const frame = (ts: number) => {
-      if (lastTsRef.current == null) lastTsRef.current = ts;
-      const dt = (ts - lastTsRef.current) / 1000;
-      lastTsRef.current = ts;
-
-      let t: number;
-      if (playing) {
-        clockRef.current = (clockRef.current + dt) % window;
-        t = clockRef.current;
-      } else {
-        t = clockRef.current;
-      }
-
+    const render = (t: number) => {
       // position falling notes (bottom edge reaches the hit line at note.time)
       for (let i = 0; i < notes.length; i++) {
         const el = noteEls.current[i];
@@ -157,7 +145,20 @@ export default function PianoRoll({
         });
         litRef.current = lit;
       }
+    };
 
+    // idle: render a single static frame, no continuous loop
+    if (!playing) {
+      render(clockRef.current);
+      return;
+    }
+
+    const frame = (ts: number) => {
+      if (lastTsRef.current == null) lastTsRef.current = ts;
+      const dt = (ts - lastTsRef.current) / 1000;
+      lastTsRef.current = ts;
+      clockRef.current = (clockRef.current + dt) % window;
+      render(clockRef.current);
       rafRef.current = requestAnimationFrame(frame);
     };
 

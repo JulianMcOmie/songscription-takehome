@@ -4,8 +4,9 @@ import React, { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { RollFace } from './SongFace';
 import EqBars from './EqBars';
-import { PlayIcon, HeartIcon, InfoIcon, CheckIcon } from './icons';
-import { difficultyColors, fmtTime } from '@/lib/format';
+import MuteButton from './MuteButton';
+import { PlayIcon, PlusIcon, InfoIcon, CheckIcon } from './icons';
+import { difficultyColors, fmtTime, cleanDescription } from '@/lib/format';
 import { useApp } from './Providers';
 import type { Song } from '@/lib/types';
 
@@ -15,7 +16,8 @@ export default function Hero({ song }: { song: Song }) {
   const router = useRouter();
   const { activeId, play, toggleSaved } = useApp();
   const dc = difficultyColors(song.difficulty);
-  const matchPct = 88 + (song.id.charCodeAt(0) % 12); // mock "match"
+  const pct = Math.round(song.progress * 100);
+  const practiced = song.progress > 0;
   const [live, setLive] = useState(false);
 
   // Netflix-style: show the thumbnail, then auto-play the roll a beat later
@@ -43,16 +45,15 @@ export default function Hero({ song }: { song: Song }) {
         <h1 style={{ font: "800 60px/0.98 'Archivo',sans-serif", letterSpacing: '-.02em', margin: 0, color: '#f6f6f7' }}>{song.title}</h1>
 
         <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginTop: 26, flexWrap: 'wrap', font: "600 14px 'Hanken Grotesk',sans-serif", color: '#cdcdd2' }}>
-          <span style={{ color: 'oklch(0.85 0.15 152)', fontWeight: 700 }}>{matchPct}% match</span>
+          {practiced && (<><span style={{ color: 'oklch(0.85 0.15 152)', fontWeight: 700 }}>{pct}% learned</span>{DOT}</>)}
           <span style={{ padding: '3px 10px', borderRadius: 5, fontSize: 12, letterSpacing: '.04em', textTransform: 'uppercase', color: dc.color, background: dc.bg }}>{song.difficulty}</span>
           {DOT}<span>{song.genre}</span>
           {DOT}<span>{fmtTime(song.durationSec)}</span>
-          {DOT}<span>{song.bpm} BPM</span>
           {DOT}<span>{song.keySig}</span>
         </div>
 
         <p style={{ font: "400 16px/1.55 'Hanken Grotesk',sans-serif", color: '#b6b6bd', maxWidth: 540, margin: '24px 0 0', textWrap: 'pretty' }}>
-          {song.description}
+          {cleanDescription(song.description)}
         </p>
 
         <div style={{ display: 'flex', alignItems: 'center', gap: 14, marginTop: 36, flexWrap: 'wrap' }}>
@@ -60,7 +61,7 @@ export default function Hero({ song }: { song: Song }) {
             <PlayIcon size={17} color="#0a0a0b" /> {song.progress > 0 ? 'Resume practicing' : 'Start practicing'}
           </button>
           <button onClick={() => toggleSaved(song.id)} style={ghostBtn}>
-            {song.saved ? <CheckIcon size={15} color="oklch(0.82 0.15 152)" /> : <HeartIcon size={15} />}
+            {song.saved ? <CheckIcon size={15} color="oklch(0.82 0.15 152)" /> : <PlusIcon size={15} />}
             {song.saved ? 'Saved' : 'My List'}
           </button>
           <button onClick={() => router.push(`/song/${song.id}`)} style={ghostBtn}>
@@ -73,6 +74,8 @@ export default function Hero({ song }: { song: Song }) {
       <div style={{ flex: '1 1 0', minWidth: 0, display: 'flex' }}>
         <div style={{ position: 'relative', flex: 1, minHeight: 360, borderRadius: 16, overflow: 'hidden', background: '#0d1110', boxShadow: '0 30px 80px rgba(0,0,0,.55)' }}>
           <RollFace song={song} live={live} keyboardHeight={70} lookAhead={6} large />
+
+          <MuteButton size={40} style={{ position: 'absolute', bottom: 16, right: 16, zIndex: 4 }} />
 
           {(live && activeId === song.id) && (
             <div style={{ position: 'absolute', top: 16, left: 16, display: 'flex', alignItems: 'center', gap: 9, padding: '7px 12px', borderRadius: 999, background: 'rgba(7,8,9,.55)', backdropFilter: 'blur(6px)', border: '1px solid rgba(255,255,255,.1)' }}>

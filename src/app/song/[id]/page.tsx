@@ -4,9 +4,10 @@ import React, { useEffect } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import { RollFace } from '@/components/SongFace';
 import EqBars from '@/components/EqBars';
-import { PlayIcon, HeartIcon, CheckIcon } from '@/components/icons';
+import MuteButton from '@/components/MuteButton';
+import { PlayIcon, PlusIcon, CheckIcon } from '@/components/icons';
 import { useApp } from '@/components/Providers';
-import { difficultyColors, fmtTime } from '@/lib/format';
+import { difficultyColors, fmtTime, cleanDescription } from '@/lib/format';
 
 const PITCH = ['C', 'C♯', 'D', 'D♯', 'E', 'F', 'F♯', 'G', 'G♯', 'A', 'A♯', 'B'];
 const pitchName = (m: number) => `${PITCH[((m % 12) + 12) % 12]}${Math.floor(m / 12) - 1}`;
@@ -61,6 +62,7 @@ export default function SongDetailsPage() {
       {/* big auto-playing roll */}
       <div style={{ position: 'relative', width: '100%', aspectRatio: '16 / 7', minHeight: 320, borderRadius: 16, overflow: 'hidden', background: '#0d1110', boxShadow: '0 30px 80px rgba(0,0,0,.5)' }}>
         <RollFace song={song} live keyboardHeight={64} lookAhead={6} large />
+        <MuteButton size={40} style={{ position: 'absolute', bottom: 16, right: 16, zIndex: 4 }} />
         {playing && (
           <div style={{ position: 'absolute', top: 16, left: 16, display: 'flex', alignItems: 'center', gap: 9, padding: '7px 12px', borderRadius: 999, background: 'rgba(7,8,9,.55)', backdropFilter: 'blur(6px)', border: '1px solid rgba(255,255,255,.1)' }}>
             <EqBars color="oklch(0.82 0.15 152)" count={3} height={13} />
@@ -84,7 +86,7 @@ export default function SongDetailsPage() {
             <PlayIcon size={16} color="#0a0a0b" /> {pct > 0 ? 'Resume practicing' : 'Start practicing'}
           </button>
           <button onClick={() => toggleSaved(song.id)} style={ghost}>
-            {song.saved ? <CheckIcon size={15} color="oklch(0.82 0.15 152)" /> : <HeartIcon size={15} />} {song.saved ? 'Saved' : 'Save'}
+            {song.saved ? <CheckIcon size={15} color="oklch(0.82 0.15 152)" /> : <PlusIcon size={15} />} {song.saved ? 'Saved' : 'Save'}
           </button>
         </div>
       </div>
@@ -93,11 +95,10 @@ export default function SongDetailsPage() {
       <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0,1fr) 320px', gap: 40, marginTop: 36, alignItems: 'start' }}>
         <div>
           <h2 style={{ font: "700 16px 'Archivo',sans-serif", color: '#cfcfd4', margin: '0 0 10px' }}>About this piece</h2>
-          <p style={{ font: "400 15px/1.65 'Hanken Grotesk',sans-serif", color: '#b6b6bd', margin: 0, textWrap: 'pretty' }}>{song.description}</p>
+          <p style={{ font: "400 15px/1.65 'Hanken Grotesk',sans-serif", color: '#b6b6bd', margin: 0, textWrap: 'pretty' }}>{cleanDescription(song.description)}</p>
         </div>
         <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 20, padding: 22, borderRadius: 14, background: 'rgba(255,255,255,.03)', border: '1px solid rgba(255,255,255,.07)' }}>
           <Stat label="Length" value={fmtTime(song.durationSec)} />
-          <Stat label="Tempo" value={`${song.bpm} BPM`} />
           <Stat label="Key" value={song.keySig} />
           <Stat label="Genre" value={song.genre} />
           <Stat label="Notes" value={`${song.noteCount}`} />

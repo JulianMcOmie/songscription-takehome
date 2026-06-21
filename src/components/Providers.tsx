@@ -7,7 +7,7 @@ import { getAllSongs, putSong, updateSong as dbUpdate, deleteSong as dbDelete } 
 import { seedIfEmpty } from '@/lib/seed';
 import { parseMidi } from '@/lib/midi';
 import { makeSong } from '@/lib/song';
-import { playSong, stopSong } from '@/lib/audio';
+import { playSong, stopSong, setMuted as setEngineMuted, unlock } from '@/lib/audio';
 import UploadOverlay from './UploadOverlay';
 
 const TRANSCRIBE_MS = 4500;
@@ -26,6 +26,8 @@ interface AppCtx {
   activeId: string | null;
   play: (song: Song, opts?: { from?: number; until?: number }) => void;
   stop: () => void;
+  muted: boolean;
+  toggleMute: () => void;
   // upload
   uploadStatus: UploadStatus;
   uploadName: string | null;
@@ -48,6 +50,8 @@ export default function Providers({ children }: { children: React.ReactNode }) {
   const [songs, setSongs] = useState<Song[]>([]);
   const [loading, setLoading] = useState(true);
   const [activeId, setActiveId] = useState<string | null>(null);
+  const [muted, setMutedState] = useState(false);
+  const lastPlay = useRef<{ song: Song; opts?: { from?: number; until?: number } } | null>(null);
 
   const [uploadStatus, setUploadStatus] = useState<UploadStatus>('idle');
   const [uploadName, setUploadName] = useState<string | null>(null);
@@ -100,6 +104,7 @@ export default function Providers({ children }: { children: React.ReactNode }) {
   );
 
   const play = useCallback((song: Song, opts?: { from?: number; until?: number }) => {
+    lastPlay.current = { song, opts };
     setActiveId(song.id);
     void playSong(song.id, song.notes, { from: opts?.from ?? 0, until: opts?.until, loop: true });
   }, []);
@@ -107,6 +112,36 @@ export default function Providers({ children }: { children: React.ReactNode }) {
   const stop = useCallback(() => {
     stopSong();
     setActiveId(null);
+  }, []);
+
+  const toggleMute = useCallback(() => {
+    setMutedState((m) => {
+      const next = !m;
+      setEngineMuted(next);
+      return next;
+    });
+  }, []);
+
+  // browsers block audio until a user gesture — unlock on the first one and
+  // (re)start whatever was meant to be playing so the hero actually sounds
+  useEffect(() => {
+    let done = false;
+    const onGesture = () => {
+      if (done) return;
+      done = true;
+      unlock().then(() => {
+        const lp = lastPlay.current;
+        if (lp) void playSong(lp.song.id, lp.song.notes, { from: lp.opts?.from ?? 0, until: lp.opts?.until, loop: true });
+      });
+      window.removeEventListener('pointerdown', onGesture);
+      window.removeEventListener('keydown', onGesture);
+    };
+    window.addEventListener('pointerdown', onGesture);
+    window.addEventListener('keydown', onGesture);
+    return () => {
+      window.removeEventListener('pointerdown', onGesture);
+      window.removeEventListener('keydown', onGesture);
+    };
   }, []);
 
   const startUpload = useCallback(
@@ -203,6 +238,8 @@ export default function Providers({ children }: { children: React.ReactNode }) {
     activeId,
     play,
     stop,
+    muted,
+    toggleMute,
     uploadStatus,
     uploadName,
     uploadError,
