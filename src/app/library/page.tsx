@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import PianoCard from '@/components/PianoCard';
 import UploadDropBox from '@/components/UploadDropBox';
 import { GridSkeleton } from '@/components/Skeletons';
@@ -39,11 +39,25 @@ export default function LibraryPage() {
   const anyActive = !!(difficulty || genre || length || musicalKey || savedOnly || q);
   const reset = () => { setQ(''); setDifficulty(''); setGenre(''); setLength(''); setKey(''); setSavedOnly(false); };
 
+  // pagination
+  const PAGE_SIZE = 24;
+  const [page, setPage] = useState(0);
+  const totalPages = Math.max(1, Math.ceil(results.length / PAGE_SIZE));
+  // reset to the first page whenever the filtered set changes
+  useEffect(() => { setPage(0); }, [q, difficulty, genre, length, musicalKey, savedOnly, songs.length]);
+  const safePage = Math.min(page, totalPages - 1);
+  const paged = results.slice(safePage * PAGE_SIZE, safePage * PAGE_SIZE + PAGE_SIZE);
+  const rangeStart = results.length === 0 ? 0 : safePage * PAGE_SIZE + 1;
+  const rangeEnd = Math.min(results.length, (safePage + 1) * PAGE_SIZE);
+
   return (
     <main style={{ minHeight: '100vh', padding: '94px 48px 80px' }}>
       <div style={{ display: 'flex', alignItems: 'baseline', gap: 14, marginBottom: 22 }}>
         <h1 style={{ font: "800 30px 'Archivo',sans-serif", color: '#f4f4f5', margin: 0 }}>Library</h1>
-        <span style={{ font: "500 14px 'Hanken Grotesk',sans-serif", color: '#7d7d85' }}>{results.length} of {songs.length} pieces</span>
+        <span style={{ font: "500 14px 'Hanken Grotesk',sans-serif", color: '#7d7d85' }}>
+          {results.length === songs.length ? `${songs.length} pieces` : `${results.length} of ${songs.length} pieces`}
+          {results.length > PAGE_SIZE ? ` · showing ${rangeStart}–${rangeEnd}` : ''}
+        </span>
       </div>
 
       {/* search + AllTrails-style dropdown filters on one row */}
@@ -92,14 +106,71 @@ export default function LibraryPage() {
           <button onClick={reset} style={{ border: '1px solid rgba(255,255,255,.2)', background: 'rgba(255,255,255,.05)', color: '#f4f4f5', font: "600 13px 'Hanken Grotesk',sans-serif", padding: '9px 18px', borderRadius: 8, cursor: 'pointer' }}>Clear filters</button>
         </div>
       ) : (
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill,minmax(278px,1fr))', gap: 16 }}>
-          {results.map((s) => (
-            <div key={s.id} style={{ aspectRatio: '16 / 9', width: '100%' }}>
-              <PianoCard song={s} />
-            </div>
-          ))}
-        </div>
+        <>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill,minmax(278px,1fr))', gap: 16 }}>
+            {paged.map((s) => (
+              <div key={s.id} style={{ aspectRatio: '16 / 9', width: '100%' }}>
+                <PianoCard song={s} />
+              </div>
+            ))}
+          </div>
+          {totalPages > 1 && (
+            <Pagination page={safePage} totalPages={totalPages} onChange={setPage} />
+          )}
+        </>
       )}
     </main>
+  );
+}
+
+/** windowed page numbers: first, last, current ±1, with ellipses */
+function pageList(page: number, total: number): (number | '…')[] {
+  const out: (number | '…')[] = [];
+  for (let i = 0; i < total; i++) {
+    if (i === 0 || i === total - 1 || Math.abs(i - page) <= 1) out.push(i);
+    else if (out[out.length - 1] !== '…') out.push('…');
+  }
+  return out;
+}
+
+function Pagination({ page, totalPages, onChange }: { page: number; totalPages: number; onChange: (p: number) => void }) {
+  const go = (p: number) => {
+    onChange(Math.max(0, Math.min(totalPages - 1, p)));
+    if (typeof window !== 'undefined') window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+  const cell: React.CSSProperties = {
+    minWidth: 36,
+    height: 36,
+    padding: '0 10px',
+    borderRadius: 8,
+    cursor: 'pointer',
+    font: "600 13.5px 'Hanken Grotesk',sans-serif",
+    border: '1px solid rgba(255,255,255,.14)',
+    background: 'rgba(255,255,255,.04)',
+    color: '#dcdce0',
+  };
+  return (
+    <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', gap: 8, marginTop: 36, flexWrap: 'wrap' }}>
+      <button onClick={() => go(page - 1)} disabled={page === 0} style={{ ...cell, opacity: page === 0 ? 0.4 : 1, cursor: page === 0 ? 'default' : 'pointer' }}>‹ Prev</button>
+      {pageList(page, totalPages).map((p, i) =>
+        p === '…' ? (
+          <span key={`e${i}`} style={{ color: '#6b6b73', font: "600 13.5px 'Hanken Grotesk',sans-serif", padding: '0 2px' }}>…</span>
+        ) : (
+          <button
+            key={p}
+            onClick={() => go(p)}
+            style={{
+              ...cell,
+              border: p === page ? '1px solid oklch(0.82 0.15 245 / 0.55)' : cell.border,
+              background: p === page ? 'oklch(0.82 0.15 245 / 0.16)' : cell.background,
+              color: p === page ? 'oklch(0.88 0.14 245)' : cell.color,
+            }}
+          >
+            {p + 1}
+          </button>
+        ),
+      )}
+      <button onClick={() => go(page + 1)} disabled={page === totalPages - 1} style={{ ...cell, opacity: page === totalPages - 1 ? 0.4 : 1, cursor: page === totalPages - 1 ? 'default' : 'pointer' }}>Next ›</button>
+    </div>
   );
 }

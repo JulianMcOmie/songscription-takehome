@@ -3,8 +3,9 @@
 import React, { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
 import { useRouter, usePathname } from 'next/navigation';
 import type { Song } from '@/lib/types';
-import { getAllSongs, putSong, updateSong as dbUpdate, deleteSong as dbDelete } from '@/lib/db';
+import { getAllSongs, putSong, updateSong as dbUpdate, deleteSong as dbDelete, putManySongs, clearAllSongs } from '@/lib/db';
 import { seedIfEmpty } from '@/lib/seed';
+import { generateMockSongs } from '@/lib/mockSongs';
 import { parseMidi } from '@/lib/midi';
 import { makeSong } from '@/lib/song';
 import { playSong, stopSong, unlock, pause, resume } from '@/lib/audio';
@@ -77,6 +78,23 @@ export default function Providers({ children }: { children: React.ReactNode }) {
   const refresh = useCallback(async () => {
     setSongs(await getAllSongs());
   }, []);
+
+  // dev/demo helpers exposed on window: songscription.seedMock(300) / .reset()
+  useEffect(() => {
+    (window as unknown as { songscription?: unknown }).songscription = {
+      async seedMock(n = 300) {
+        await putManySongs(generateMockSongs(n));
+        await refresh();
+        return `seeded ${n} mock songs`;
+      },
+      async reset() {
+        await clearAllSongs();
+        await seedIfEmpty();
+        await refresh();
+        return 'reset to sample songs';
+      },
+    };
+  }, [refresh]);
 
   useEffect(() => {
     (async () => {

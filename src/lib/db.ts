@@ -80,3 +80,20 @@ export async function getFile(id: string): Promise<ArrayBuffer | undefined> {
 export async function songCount(): Promise<number> {
   return (await getDB()).count('songs');
 }
+
+/** bulk-insert songs in one transaction (used for demo/mock seeding) */
+export async function putManySongs(songs: Song[]): Promise<void> {
+  const db = await getDB();
+  const tx = db.transaction('songs', 'readwrite');
+  for (const s of songs) tx.store.put(s);
+  await tx.done;
+}
+
+/** wipe the whole library (songs + files) */
+export async function clearAllSongs(): Promise<void> {
+  const db = await getDB();
+  const tx = db.transaction(['songs', 'files'], 'readwrite');
+  await tx.objectStore('songs').clear();
+  await tx.objectStore('files').clear();
+  await tx.done;
+}
