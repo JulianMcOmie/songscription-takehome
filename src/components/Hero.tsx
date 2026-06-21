@@ -79,7 +79,7 @@ export default function Hero({ song }: { song: Song }) {
           </button>
           <button onClick={() => toggleSaved(song.id)} style={ghostBtn}>
             {song.saved ? <CheckIcon size={15} color="oklch(0.82 0.15 245)" /> : <PlusIcon size={15} />}
-            {song.saved ? 'Saved' : 'My List'}
+            {song.saved ? 'Saved' : 'Save'}
           </button>
           <button onClick={() => router.push(`/song/${song.id}`)} style={ghostBtn}>
             <InfoIcon size={16} /> Details

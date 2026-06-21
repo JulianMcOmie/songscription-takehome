@@ -28,7 +28,7 @@ export default function FloatingNotes() {
   const playing = activeId !== null;
 
   return (
-    <div className="fn-layer" aria-hidden>
+    <div className={`fn-layer${playing ? ' fn-playing' : ''}`} aria-hidden>
       {NOTES.map((n, i) => (
         <span
           key={i}
@@ -40,9 +40,9 @@ export default function FloatingNotes() {
             lineHeight: 1,
             color: n.c,
             textShadow: `0 0 10px ${n.c}`,
-            animation: playing
-              ? `fn-wiggle ${(n.dur * 0.5).toFixed(2)}s ease-in-out ${n.delay}s infinite`
-              : `fn-float ${n.dur}s ease-in-out ${n.delay}s infinite`,
+            // constant animation; only the amplitude (CSS vars) changes on play,
+            // so toggling never restarts it (no teleport)
+            animation: `fn-bob ${n.dur}s ease-in-out ${n.delay}s infinite`,
           }}
         >
           {n.glyph}

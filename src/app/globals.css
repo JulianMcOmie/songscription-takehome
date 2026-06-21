@@ -66,6 +66,16 @@ button:hover {
 }
 
 /* floating decorative notes (background, every page) */
+@property --fn-amp {
+  syntax: '<angle>';
+  inherits: true;
+  initial-value: 4deg;
+}
+@property --fn-rise {
+  syntax: '<length>';
+  inherits: true;
+  initial-value: 10px;
+}
 .fn-layer {
   position: fixed;
   inset: 0;
@@ -73,21 +83,23 @@ button:hover {
   pointer-events: none;
   overflow: hidden;
   opacity: 0.28;
+  /* amplitude of the perpetual bob; raised (smoothly) while a song plays */
+  --fn-amp: 4deg;
+  --fn-rise: 10px;
+  transition: --fn-amp 0.6s ease, --fn-rise 0.6s ease;
+}
+.fn-layer.fn-playing {
+  --fn-amp: 10deg;
+  --fn-rise: 18px;
 }
 .fn-note {
   position: absolute;
-  border-radius: 7px;
 }
-@keyframes fn-float {
-  0%, 100% { transform: translateY(0) rotate(0deg); }
-  50% { transform: translateY(-16px) rotate(3deg); }
-}
-@keyframes fn-wiggle {
-  0% { transform: translateY(0) rotate(-8deg); }
-  25% { transform: translateY(-9px) rotate(8deg); }
-  50% { transform: translateY(-16px) rotate(-6deg); }
-  75% { transform: translateY(-8px) rotate(7deg); }
-  100% { transform: translateY(0) rotate(-8deg); }
+/* one continuous animation; amplitude comes from the vars so toggling
+   play/stop changes the swing without restarting (no teleport) */
+@keyframes fn-bob {
+  0%, 100% { transform: translateY(0) rotate(calc(var(--fn-amp) * -1)); }
+  50% { transform: translateY(calc(var(--fn-rise) * -1)) rotate(var(--fn-amp)); }
 }
 
 /* loading skeleton shimmer */

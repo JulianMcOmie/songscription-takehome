@@ -13,7 +13,7 @@ interface SeedSpec {
 }
 
 const SEEDS: SeedSpec[] = [
-  { file: 'beethoven-fur-elise.mid', title: 'Für Elise', composer: 'Ludwig van Beethoven', genre: 'Classical', progress: 0.42, practicedDaysAgo: 1 },
+  { file: 'beethoven-fur-elise.mid', title: 'Für Elise', composer: 'Ludwig van Beethoven', genre: 'Classical', progress: 0.83, practicedDaysAgo: 1 },
   { file: 'twinkle-twinkle.mid', title: 'Twinkle Twinkle Little Star', composer: 'Traditional', genre: 'Folk', progress: 0.8, practicedDaysAgo: 3, saved: true },
   { file: 'c-major-scale.mid', title: 'C Major Scale', composer: 'Warm-up', genre: 'Classical', progress: 0.15, practicedDaysAgo: 6 },
 ];

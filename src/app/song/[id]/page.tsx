@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useEffect } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import { RollFace } from '@/components/SongFace';
 import MuteButton from '@/components/MuteButton';
@@ -25,6 +25,17 @@ export default function SongDetailsPage() {
   const router = useRouter();
   const { songs, loading, activeId, play, stop, markPracticed, toggleSaved, remove } = useApp();
   const song = songs.find((s) => s.id === id);
+
+  const [cardHover, setCardHover] = useState(false);
+  const playheadRef = useRef<HTMLDivElement>(null);
+  const onTime = useCallback(
+    (t: number) => {
+      const el = playheadRef.current;
+      const d = song?.durationSec || 1;
+      if (el) el.style.left = `${Math.min(100, (t / d) * 100)}%`;
+    },
+    [song?.durationSec],
+  );
 
   useEffect(() => {
     if (song) play(song, previewWindow(song));
@@ -58,9 +69,42 @@ export default function SongDetailsPage() {
       <button onClick={() => router.back()} style={{ ...ghost, marginBottom: 18 }}>← Back</button>
 
       {/* big auto-playing roll */}
-      <div style={{ position: 'relative', width: '100%', aspectRatio: '16 / 7', minHeight: 320, borderRadius: 16, overflow: 'hidden', background: '#0d1110', boxShadow: '0 30px 80px rgba(0,0,0,.5)' }}>
-        <RollFace song={song} live keyboardHeight={64} lookAhead={6} startAt={previewWindow(song).from} until={previewWindow(song).until} syncToAudio={activeId === song.id} large />
+      <div
+        onMouseEnter={() => setCardHover(true)}
+        onMouseLeave={() => setCardHover(false)}
+        style={{ position: 'relative', width: '100%', aspectRatio: '16 / 7', minHeight: 320, borderRadius: 16, overflow: 'hidden', background: '#0d1110', boxShadow: '0 30px 80px rgba(0,0,0,.5)' }}
+      >
+        <RollFace song={song} live keyboardHeight={64} lookAhead={6} startAt={previewWindow(song).from} until={previewWindow(song).until} syncToAudio={activeId === song.id} onTime={onTime} large />
+
+        {/* centered practice button + dark fade on hover */}
+        <div
+          style={{
+            position: 'absolute',
+            inset: 0,
+            display: 'grid',
+            placeItems: 'center',
+            background: cardHover ? 'rgba(6,7,9,.4)' : 'transparent',
+            opacity: cardHover ? 1 : 0,
+            transition: 'opacity .25s',
+            zIndex: 3,
+            pointerEvents: cardHover ? 'auto' : 'none',
+          }}
+        >
+          <button
+            onClick={() => markPracticed(song.id)}
+            style={{ display: 'flex', alignItems: 'center', gap: 10, border: 'none', cursor: 'pointer', background: '#f4f4f5', color: '#0a0a0b', font: "700 16px 'Hanken Grotesk',sans-serif", padding: '14px 28px', borderRadius: 10, boxShadow: '0 10px 30px rgba(0,0,0,.4)' }}
+          >
+            <PlayIcon size={18} color="#0a0a0b" /> {pct > 0 ? 'Resume practicing' : 'Start practicing'}
+          </button>
+        </div>
+
         <MuteButton size={40} style={{ position: 'absolute', bottom: 16, right: 16, zIndex: 4 }} />
+
+        {/* timeline: learned fill + synced playhead */}
+        <div style={{ position: 'absolute', left: 0, right: 0, bottom: 0, height: 5, background: 'rgba(255,255,255,.16)', zIndex: 5 }}>
+          {pct > 0 && <div style={{ height: '100%', width: `${pct}%`, background: 'oklch(0.62 0.13 245)' }} />}
+          <div ref={playheadRef} style={{ position: 'absolute', top: -3, width: 4, height: 11, borderRadius: 2, background: 'oklch(0.9 0.15 245)', boxShadow: '0 0 10px oklch(0.85 0.16 245)', transform: 'translateX(-50%)' }} />
+        </div>
       </div>
 
       {/* title + actions */}

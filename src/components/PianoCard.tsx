@@ -9,7 +9,7 @@ import { difficultyColors, fmtTime, previewWindow } from '@/lib/format';
 import { useApp } from './Providers';
 import type { Song } from '@/lib/types';
 
-const HOVER_DELAY = 500;
+const HOVER_DELAY = 250;
 
 export default function PianoCard({ song }: { song: Song }) {
   const router = useRouter();
