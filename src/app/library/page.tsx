@@ -2,6 +2,8 @@
 
 import React, { useMemo, useState } from 'react';
 import PianoCard from '@/components/PianoCard';
+import EmptyLibrary from '@/components/EmptyLibrary';
+import { GridSkeleton } from '@/components/Skeletons';
 import { SearchIconLg, HeartIcon } from '@/components/icons';
 import { useApp } from '@/components/Providers';
 import { DIFFICULTIES, GENRES, KEYS, LENGTH_BUCKETS, lengthBucket } from '@/lib/format';
@@ -69,6 +71,8 @@ export default function LibraryPage() {
 
   const reset = () => { setQ(''); setDifficulty(''); setGenre(''); setLength(''); setKey(''); setSavedOnly(false); };
 
+  if (!loading && songs.length === 0) return <EmptyLibrary />;
+
   return (
     <main style={{ minHeight: '100vh', padding: '94px 48px 80px' }}>
       <div style={{ display: 'flex', alignItems: 'baseline', gap: 14, marginBottom: 24 }}>
@@ -106,7 +110,7 @@ export default function LibraryPage() {
 
       {/* grid */}
       {loading ? (
-        <div style={{ color: '#7d7d85', font: "500 15px 'Hanken Grotesk',sans-serif" }}>Loading…</div>
+        <GridSkeleton />
       ) : results.length === 0 ? (
         <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 14, padding: '60px 0', color: '#7d7d85' }}>
           <span style={{ font: "600 16px 'Hanken Grotesk',sans-serif" }}>No pieces match these filters.</span>

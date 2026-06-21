@@ -6,6 +6,7 @@ import Hero from '@/components/Hero';
 import Row from '@/components/Row';
 import PianoCard from '@/components/PianoCard';
 import EmptyLibrary from '@/components/EmptyLibrary';
+import { HeroSkeleton, RowSkeleton } from '@/components/Skeletons';
 import { useApp } from '@/components/Providers';
 import type { Song } from '@/lib/types';
 
@@ -31,7 +32,13 @@ export default function HomePage() {
   const featured = continueList[0] ?? recentList[0];
 
   if (loading) {
-    return <div style={{ height: '80vh', display: 'grid', placeItems: 'center', color: '#7d7d85', font: "500 15px 'Hanken Grotesk',sans-serif" }}>Loading your library…</div>;
+    return (
+      <main style={{ minHeight: '100vh', paddingBottom: 80 }}>
+        <HeroSkeleton />
+        <RowSkeleton />
+        <RowSkeleton />
+      </main>
+    );
   }
   if (songs.length === 0) return <EmptyLibrary />;
 

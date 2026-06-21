@@ -32,7 +32,15 @@ export default function SongDetailsPage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [song?.id]);
 
-  if (loading) return <div style={{ height: '80vh', display: 'grid', placeItems: 'center', color: '#7d7d85' }}>Loading…</div>;
+  if (loading) {
+    return (
+      <main style={{ minHeight: '100vh', maxWidth: 1180, margin: '0 auto', padding: '92px 32px 80px' }}>
+        <div className="pr-skel" style={{ width: '100%', aspectRatio: '16 / 7', minHeight: 320, borderRadius: 16 }} />
+        <div className="pr-skel" style={{ width: 320, height: 38, borderRadius: 8, marginTop: 26 }} />
+        <div className="pr-skel" style={{ width: 180, height: 16, borderRadius: 5, marginTop: 12 }} />
+      </main>
+    );
+  }
   if (!song) {
     return (
       <div style={{ height: '80vh', display: 'grid', placeItems: 'center', gap: 14, textAlign: 'center' }}>
