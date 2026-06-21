@@ -52,12 +52,8 @@ export default function LibraryPage() {
 
   return (
     <main style={{ minHeight: '100vh', padding: '94px 48px 80px' }}>
-      <div style={{ display: 'flex', alignItems: 'baseline', gap: 14, marginBottom: 22 }}>
+      <div style={{ marginBottom: 22 }}>
         <h1 style={{ font: "800 30px 'Archivo',sans-serif", color: '#f4f4f5', margin: 0 }}>Library</h1>
-        <span style={{ font: "500 14px 'Hanken Grotesk',sans-serif", color: '#7d7d85' }}>
-          {results.length === songs.length ? `${songs.length} pieces` : `${results.length} of ${songs.length} pieces`}
-          {results.length > PAGE_SIZE ? ` · showing ${rangeStart}–${rangeEnd}` : ''}
-        </span>
       </div>
 
       {/* search + AllTrails-style dropdown filters on one row */}
@@ -91,6 +87,9 @@ export default function LibraryPage() {
             Clear all
           </button>
         )}
+        <span style={{ marginLeft: 'auto', font: "500 14px 'Hanken Grotesk',sans-serif", color: '#7d7d85', whiteSpace: 'nowrap' }}>
+          {results.length === 0 ? '0 pieces' : `${rangeStart}–${rangeEnd} of ${results.length} pieces`}
+        </span>
       </div>
 
       {/* grid */}
