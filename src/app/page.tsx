@@ -12,7 +12,7 @@ import type { Song } from '@/lib/types';
 
 function CarouselCell({ song }: { song: Song }) {
   return (
-    <div style={{ flex: '0 0 300px', aspectRatio: '16 / 9', scrollSnapAlign: 'start' }}>
+    <div style={{ flex: '0 0 300px', aspectRatio: '16 / 9' }}>
       <PianoCard song={song} />
     </div>
   );

@@ -59,16 +59,21 @@ export async function playSong(id: string, notes: ParsedNote[], opts: PlayOpts =
   stopSong();
   activeId = id;
 
-  const end = opts.until ?? notes.reduce((m, n) => Math.max(m, n.time + n.duration), 0);
+  const from = opts.from ?? 0;
+  const fullEnd = notes.reduce((m, n) => Math.max(m, n.time + n.duration), 0);
+  const end = Math.max(opts.until ?? fullEnd, from + 0.5);
 
   part = new Tone.Part((time, n: ParsedNote) => {
     synth!.triggerAttackRelease(Tone.Frequency(n.midi, 'midi').toFrequency(), n.duration, time, n.velocity);
   }, notes.map((n) => [n.time, n] as [number, ParsedNote])).start(0);
-  part.loop = opts.loop ?? true;
-  part.loopStart = 0;
-  part.loopEnd = Math.max(end, 0.5);
+  part.loop = false;
 
-  Tone.Transport.seconds = opts.from ?? 0;
+  // loop the Transport itself so getTime() stays bounded to [from, end];
+  // the visual roll reads getTime() to stay perfectly in sync
+  Tone.Transport.loop = true;
+  Tone.Transport.loopStart = from;
+  Tone.Transport.loopEnd = end;
+  Tone.Transport.seconds = from;
   Tone.Transport.start();
   notify();
 }
@@ -81,15 +86,20 @@ export function stopSong(): void {
   }
   Tone.Transport.stop();
   Tone.Transport.cancel();
+  Tone.Transport.loop = false;
   if (activeId !== null) {
     activeId = null;
     notify();
   }
 }
 
-/** current transport time in seconds (unbounded; callers modulo by the loop window) */
+/** current transport time in seconds (bounded to the loop window) */
 export function getTime(): number {
   return Tone.Transport.seconds;
+}
+
+export function isRunning(): boolean {
+  return Tone.Transport.state === 'started';
 }
 
 export function getActiveId(): string | null {

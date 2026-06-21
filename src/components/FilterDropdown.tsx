@@ -46,9 +46,9 @@ export default function FilterDropdown({
           cursor: 'pointer',
           whiteSpace: 'nowrap',
           transition: 'all .15s',
-          border: active || open ? '1px solid oklch(0.82 0.15 152 / 0.55)' : '1px solid rgba(255,255,255,.16)',
-          background: active ? 'oklch(0.82 0.15 152 / 0.14)' : 'rgba(255,255,255,.04)',
-          color: active ? 'oklch(0.88 0.14 152)' : '#dcdce0',
+          border: active || open ? '1px solid oklch(0.82 0.15 245 / 0.55)' : '1px solid rgba(255,255,255,.16)',
+          background: active ? 'oklch(0.82 0.15 245 / 0.14)' : 'rgba(255,255,255,.04)',
+          color: active ? 'oklch(0.88 0.14 245)' : '#dcdce0',
         }}
       >
         {active ? selected?.label : label}
@@ -93,13 +93,13 @@ export default function FilterDropdown({
                   border: 'none',
                   cursor: 'pointer',
                   background: isSel ? 'rgba(255,255,255,.06)' : 'transparent',
-                  color: isSel ? 'oklch(0.88 0.14 152)' : '#cfcfd4',
+                  color: isSel ? 'oklch(0.88 0.14 245)' : '#cfcfd4',
                 }}
                 onMouseEnter={(e) => { if (!isSel) e.currentTarget.style.background = 'rgba(255,255,255,.05)'; }}
                 onMouseLeave={(e) => { if (!isSel) e.currentTarget.style.background = 'transparent'; }}
               >
                 {opt.label}
-                {isSel && <CheckIcon size={14} color="oklch(0.82 0.15 152)" />}
+                {isSel && <CheckIcon size={14} color="oklch(0.82 0.15 245)" />}
               </button>
             );
           })}

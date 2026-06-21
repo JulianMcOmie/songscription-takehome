@@ -7,8 +7,9 @@ import { getAllSongs, putSong, updateSong as dbUpdate, deleteSong as dbDelete } 
 import { seedIfEmpty } from '@/lib/seed';
 import { parseMidi } from '@/lib/midi';
 import { makeSong } from '@/lib/song';
-import { playSong, stopSong, setMuted as setEngineMuted, unlock } from '@/lib/audio';
+import { playSong, stopSong, unlock } from '@/lib/audio';
 import UploadOverlay from './UploadOverlay';
+import FloatingNotes from './FloatingNotes';
 
 const TRANSCRIBE_MS = 4500;
 
@@ -26,8 +27,6 @@ interface AppCtx {
   activeId: string | null;
   play: (song: Song, opts?: { from?: number; until?: number }) => void;
   stop: () => void;
-  muted: boolean;
-  toggleMute: () => void;
   // upload
   uploadStatus: UploadStatus;
   uploadName: string | null;
@@ -50,7 +49,6 @@ export default function Providers({ children }: { children: React.ReactNode }) {
   const [songs, setSongs] = useState<Song[]>([]);
   const [loading, setLoading] = useState(true);
   const [activeId, setActiveId] = useState<string | null>(null);
-  const [muted, setMutedState] = useState(false);
   const lastPlay = useRef<{ song: Song; opts?: { from?: number; until?: number } } | null>(null);
 
   const [uploadStatus, setUploadStatus] = useState<UploadStatus>('idle');
@@ -103,10 +101,14 @@ export default function Providers({ children }: { children: React.ReactNode }) {
     [songs, patch],
   );
 
+  const unlockedRef = useRef(false);
+
   const play = useCallback((song: Song, opts?: { from?: number; until?: number }) => {
     lastPlay.current = { song, opts };
     setActiveId(song.id);
-    void playSong(song.id, song.notes, { from: opts?.from ?? 0, until: opts?.until, loop: true });
+    // only start audio once the context is unlocked (after a user gesture);
+    // the visual roll animates regardless
+    if (unlockedRef.current) void playSong(song.id, song.notes, { from: opts?.from ?? 0, until: opts?.until, loop: true });
   }, []);
 
   const stop = useCallback(() => {
@@ -114,21 +116,12 @@ export default function Providers({ children }: { children: React.ReactNode }) {
     setActiveId(null);
   }, []);
 
-  const toggleMute = useCallback(() => {
-    setMutedState((m) => {
-      const next = !m;
-      setEngineMuted(next);
-      return next;
-    });
-  }, []);
-
   // browsers block audio until a user gesture — unlock on the first one and
   // (re)start whatever was meant to be playing so the hero actually sounds
   useEffect(() => {
-    let done = false;
     const onGesture = () => {
-      if (done) return;
-      done = true;
+      if (unlockedRef.current) return;
+      unlockedRef.current = true;
       unlock().then(() => {
         const lp = lastPlay.current;
         if (lp) void playSong(lp.song.id, lp.song.notes, { from: lp.opts?.from ?? 0, until: lp.opts?.until, loop: true });
@@ -138,9 +131,11 @@ export default function Providers({ children }: { children: React.ReactNode }) {
     };
     window.addEventListener('pointerdown', onGesture);
     window.addEventListener('keydown', onGesture);
+    window.addEventListener('touchstart', onGesture);
     return () => {
       window.removeEventListener('pointerdown', onGesture);
       window.removeEventListener('keydown', onGesture);
+      window.removeEventListener('touchstart', onGesture);
     };
   }, []);
 
@@ -238,8 +233,6 @@ export default function Providers({ children }: { children: React.ReactNode }) {
     activeId,
     play,
     stop,
-    muted,
-    toggleMute,
     uploadStatus,
     uploadName,
     uploadError,
@@ -250,6 +243,7 @@ export default function Providers({ children }: { children: React.ReactNode }) {
 
   return (
     <Ctx.Provider value={value}>
+      <FloatingNotes />
       {children}
       {dragging && uploadStatus === 'idle' && <DropHint />}
       {uploadStatus !== 'idle' && <UploadOverlay />}
@@ -274,7 +268,7 @@ function DropHint() {
     >
       <div
         style={{
-          border: '2px dashed oklch(0.82 0.15 152 / 0.7)',
+          border: '2px dashed oklch(0.82 0.15 245/ 0.7)',
           borderRadius: 18,
           padding: '40px 60px',
           color: '#f4f4f5',

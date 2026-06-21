@@ -64,15 +64,15 @@ export default function Nav() {
             gap: 8,
             border: 'none',
             cursor: 'pointer',
-            background: 'oklch(0.8 0.16 152)',
-            color: '#06140d',
+            background: 'oklch(0.8 0.16 245)',
+            color: '#03121c',
             font: "700 13.5px 'Hanken Grotesk',sans-serif",
             padding: '9px 16px',
             borderRadius: 8,
-            boxShadow: '0 6px 20px oklch(0.7 0.16 152 / 0.35)',
+            boxShadow: '0 6px 20px oklch(0.7 0.16 245/ 0.35)',
           }}
         >
-          <UploadIcon size={15} color="#06140d" />
+          <UploadIcon size={15} color="#03121c" />
           Upload song
         </button>
         <div
@@ -80,7 +80,7 @@ export default function Nav() {
             width: 36,
             height: 36,
             borderRadius: 9,
-            background: 'linear-gradient(135deg,oklch(0.6 0.15 280),oklch(0.62 0.15 200))',
+            background: 'linear-gradient(135deg,#c93cff,#7b2ff7)',
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'center',

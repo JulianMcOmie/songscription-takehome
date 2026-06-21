@@ -9,7 +9,7 @@ interface EqBarsProps {
 const DELAYS = [-0.1, -0.42, -0.66, -0.28];
 
 /** Animated "now playing" equalizer bars. */
-export default function EqBars({ color = 'oklch(0.8 0.16 152)', height = 15, count = 4 }: EqBarsProps) {
+export default function EqBars({ color = 'oklch(0.8 0.16 245)', height = 15, count = 4 }: EqBarsProps) {
   return (
     <div style={{ display: 'flex', gap: 2.5, alignItems: 'flex-end', height }}>
       {Array.from({ length: count }).map((_, i) => (

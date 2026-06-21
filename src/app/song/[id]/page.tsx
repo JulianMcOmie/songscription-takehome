@@ -3,11 +3,10 @@
 import React, { useEffect } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import { RollFace } from '@/components/SongFace';
-import EqBars from '@/components/EqBars';
 import MuteButton from '@/components/MuteButton';
 import { PlayIcon, PlusIcon, CheckIcon } from '@/components/icons';
 import { useApp } from '@/components/Providers';
-import { difficultyColors, fmtTime, cleanDescription } from '@/lib/format';
+import { difficultyColors, fmtTime, cleanDescription, previewWindow } from '@/lib/format';
 
 const PITCH = ['C', 'C♯', 'D', 'D♯', 'E', 'F', 'F♯', 'G', 'G♯', 'A', 'A♯', 'B'];
 const pitchName = (m: number) => `${PITCH[((m % 12) + 12) % 12]}${Math.floor(m / 12) - 1}`;
@@ -28,7 +27,7 @@ export default function SongDetailsPage() {
   const song = songs.find((s) => s.id === id);
 
   useEffect(() => {
-    if (song) play(song);
+    if (song) play(song, previewWindow(song));
     return () => stop();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [song?.id]);
@@ -53,7 +52,6 @@ export default function SongDetailsPage() {
 
   const dc = difficultyColors(song.difficulty);
   const pct = Math.round(song.progress * 100);
-  const playing = activeId === song.id;
 
   return (
     <main style={{ minHeight: '100vh', maxWidth: 1180, margin: '0 auto', padding: '92px 32px 80px' }}>
@@ -61,14 +59,8 @@ export default function SongDetailsPage() {
 
       {/* big auto-playing roll */}
       <div style={{ position: 'relative', width: '100%', aspectRatio: '16 / 7', minHeight: 320, borderRadius: 16, overflow: 'hidden', background: '#0d1110', boxShadow: '0 30px 80px rgba(0,0,0,.5)' }}>
-        <RollFace song={song} live keyboardHeight={64} lookAhead={6} large />
+        <RollFace song={song} live keyboardHeight={64} lookAhead={6} startAt={previewWindow(song).from} until={previewWindow(song).until} syncToAudio={activeId === song.id} large />
         <MuteButton size={40} style={{ position: 'absolute', bottom: 16, right: 16, zIndex: 4 }} />
-        {playing && (
-          <div style={{ position: 'absolute', top: 16, left: 16, display: 'flex', alignItems: 'center', gap: 9, padding: '7px 12px', borderRadius: 999, background: 'rgba(7,8,9,.55)', backdropFilter: 'blur(6px)', border: '1px solid rgba(255,255,255,.1)' }}>
-            <EqBars color="oklch(0.82 0.15 152)" count={3} height={13} />
-            <span style={{ font: "600 12px 'Hanken Grotesk',sans-serif", color: '#e6e6ea' }}>Now playing</span>
-          </div>
-        )}
       </div>
 
       {/* title + actions */}
@@ -76,7 +68,7 @@ export default function SongDetailsPage() {
         <div>
           <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 8 }}>
             <span style={{ padding: '3px 10px', borderRadius: 5, font: "700 12px 'Hanken Grotesk',sans-serif", letterSpacing: '.04em', textTransform: 'uppercase', color: dc.color, background: dc.bg }}>{song.difficulty}</span>
-            {pct > 0 && <span style={{ font: "600 13px 'Hanken Grotesk',sans-serif", color: 'oklch(0.85 0.15 152)' }}>{pct}% learned</span>}
+            {pct > 0 && <span style={{ font: "600 13px 'Hanken Grotesk',sans-serif", color: 'oklch(0.85 0.15 245)' }}>{pct}% learned</span>}
           </div>
           <h1 style={{ font: "800 38px 'Archivo',sans-serif", margin: 0, color: '#f6f6f7' }}>{song.title}</h1>
           {song.composer && <div style={{ font: "500 15px 'Hanken Grotesk',sans-serif", color: '#9a9aa2', marginTop: 6 }}>{song.composer}</div>}
@@ -86,7 +78,7 @@ export default function SongDetailsPage() {
             <PlayIcon size={16} color="#0a0a0b" /> {pct > 0 ? 'Resume practicing' : 'Start practicing'}
           </button>
           <button onClick={() => toggleSaved(song.id)} style={ghost}>
-            {song.saved ? <CheckIcon size={15} color="oklch(0.82 0.15 152)" /> : <PlusIcon size={15} />} {song.saved ? 'Saved' : 'Save'}
+            {song.saved ? <CheckIcon size={15} color="oklch(0.82 0.15 245)" /> : <PlusIcon size={15} />} {song.saved ? 'Saved' : 'Save'}
           </button>
         </div>
       </div>

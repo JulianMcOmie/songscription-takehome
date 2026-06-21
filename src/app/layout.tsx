@@ -4,7 +4,7 @@ import Providers from "@/components/Providers";
 import Nav from "@/components/Nav";
 
 export const metadata: Metadata = {
-  title: "anything piano — practice library",
+  title: "songscription takehome",
   description: "Transcribe any song and learn it on an interactive piano roll.",
 };
 

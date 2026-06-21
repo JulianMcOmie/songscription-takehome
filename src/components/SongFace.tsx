@@ -14,13 +14,15 @@ interface RollFaceProps {
   until?: number;
   startAt?: number;
   large?: boolean;
+  onTime?: (t: number) => void;
+  syncToAudio?: boolean;
 }
 
 /**
  * Card/hero face: the piano roll is the artwork. Idle, it's dimmed with the
  * title centered on top; on hover it brightens + plays and the title fades.
  */
-export function RollFace({ song, live, keyboardHeight = 30, lookAhead = 4, until, startAt = 0, large = false }: RollFaceProps) {
+export function RollFace({ song, live, keyboardHeight = 30, lookAhead = 4, until, startAt = 0, large = false, onTime, syncToAudio }: RollFaceProps) {
   return (
     <>
       <div
@@ -32,7 +34,7 @@ export function RollFace({ song, live, keyboardHeight = 30, lookAhead = 4, until
           filter: live ? 'none' : 'brightness(0.6) saturate(0.85)',
         }}
       >
-        <PianoRoll notes={song.notes} playing={live} keyboardHeight={keyboardHeight} lookAhead={lookAhead} until={until} startAt={startAt} />
+        <PianoRoll notes={song.notes} playing={live} keyboardHeight={keyboardHeight} lookAhead={lookAhead} until={until} startAt={startAt} onTime={onTime} syncToAudio={syncToAudio} />
       </div>
 
       {/* centered title (fades out on hover) */}

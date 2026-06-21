@@ -2,6 +2,7 @@
 
 import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import type { ParsedNote } from '@/lib/types';
+import { getTime, isRunning } from '@/lib/audio';
 
 const BLACK = new Set([1, 3, 6, 8, 10]);
 const isBlack = (m: number) => BLACK.has(((m % 12) + 12) % 12);
@@ -62,6 +63,10 @@ export interface PianoRollProps {
   keyboardHeight?: number;
   /** seconds of upcoming notes visible above the keyboard */
   lookAhead?: number;
+  /** called each frame with the current playhead time (seconds) — imperative, no re-render */
+  onTime?: (t: number) => void;
+  /** when true, follow the audio engine's clock (so visuals stay in sync) */
+  syncToAudio?: boolean;
   style?: React.CSSProperties;
 }
 
@@ -72,6 +77,8 @@ export default function PianoRoll({
   until,
   keyboardHeight = 30,
   lookAhead = 4,
+  onTime,
+  syncToAudio = false,
   style,
 }: PianoRollProps) {
   const rootRef = useRef<HTMLDivElement>(null);
@@ -92,10 +99,11 @@ export default function PianoRoll({
     return m;
   }, [keys]);
 
-  const window = useMemo(() => {
-    const end = notes.reduce((mx, n) => Math.max(mx, n.time + n.duration), 0);
-    return Math.max(until ?? end, 0.5);
-  }, [notes, until]);
+  const fullEnd = useMemo(() => notes.reduce((mx, n) => Math.max(mx, n.time + n.duration), 0), [notes]);
+  const onTimeRef = useRef(onTime);
+  onTimeRef.current = onTime;
+  const syncRef = useRef(syncToAudio);
+  syncRef.current = syncToAudio;
 
   // measure the fall area
   useLayoutEffect(() => {
@@ -114,6 +122,10 @@ export default function PianoRoll({
   useEffect(() => {
     if (fallH <= 0) return;
     const pps = fallH / lookAhead;
+    const loopStart = startAt;
+    const loopEnd = Math.max(until ?? fullEnd, startAt + 0.5);
+    const span = Math.max(loopEnd - loopStart, 0.5);
+    if (clockRef.current < loopStart || clockRef.current > loopEnd) clockRef.current = loopStart;
 
     const render = (t: number) => {
       // position falling notes (bottom edge reaches the hit line at note.time)
@@ -145,6 +157,8 @@ export default function PianoRoll({
         });
         litRef.current = lit;
       }
+
+      onTimeRef.current?.(t);
     };
 
     // idle: render a single static frame, no continuous loop
@@ -157,17 +171,25 @@ export default function PianoRoll({
       if (lastTsRef.current == null) lastTsRef.current = ts;
       const dt = (ts - lastTsRef.current) / 1000;
       lastTsRef.current = ts;
-      clockRef.current = (clockRef.current + dt) % window;
-      render(clockRef.current);
+      let c: number;
+      if (syncRef.current && isRunning()) {
+        // follow the audio clock exactly (already bounded to [loopStart, loopEnd])
+        c = getTime();
+      } else {
+        c = clockRef.current + dt;
+        if (c >= loopEnd) c = loopStart + ((c - loopStart) % span);
+      }
+      clockRef.current = c;
+      render(c);
       rafRef.current = requestAnimationFrame(frame);
     };
 
     lastTsRef.current = null;
     rafRef.current = requestAnimationFrame(frame);
     return () => cancelAnimationFrame(rafRef.current);
-  }, [fallH, lookAhead, notes, playing, window]);
+  }, [fallH, lookAhead, notes, playing, startAt, until, fullEnd]);
 
-  // reset clock to the start position when params change
+  // reset clock to the start position when (re)starting
   useEffect(() => {
     clockRef.current = startAt;
   }, [startAt, playing]);

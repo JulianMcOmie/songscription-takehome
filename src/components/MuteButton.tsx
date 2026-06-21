@@ -1,16 +1,22 @@
 'use client';
 
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import { SpeakerIcon } from './icons';
-import { useApp } from './Providers';
+import { isMuted, setMuted, onAudioChange } from '@/lib/audio';
 
 export default function MuteButton({ size = 38, style }: { size?: number; style?: React.CSSProperties }) {
-  const { muted, toggleMute } = useApp();
+  const [muted, setLocal] = useState(false);
+
+  useEffect(() => {
+    setLocal(isMuted());
+    return onAudioChange(() => setLocal(isMuted()));
+  }, []);
+
   return (
     <button
       title={muted ? 'Unmute' : 'Mute'}
       aria-label={muted ? 'Unmute' : 'Mute'}
-      onClick={(e) => { e.stopPropagation(); toggleMute(); }}
+      onClick={(e) => { e.stopPropagation(); setMuted(!isMuted()); }}
       style={{
         width: size,
         height: size,

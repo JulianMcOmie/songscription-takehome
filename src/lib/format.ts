@@ -1,4 +1,15 @@
-import type { Difficulty } from './types';
+import type { Difficulty, Song } from './types';
+
+/**
+ * Preview playback window: start ~10s before where the user left off (or the
+ * start if there's less history), loop a 15s span, and return to that same start.
+ */
+export function previewWindow(song: Song): { from: number; until: number } {
+  const leftOff = Math.max(0, Math.min(song.progress, 1)) * song.durationSec;
+  const from = Math.max(0, leftOff - 10);
+  const until = Math.min(from + 15, song.durationSec);
+  return { from, until };
+}
 
 export const GENRES = ['Classical', 'Jazz', 'Pop', 'Lo-fi', 'Game', 'Contemporary', 'Blues', 'Folk'];
 

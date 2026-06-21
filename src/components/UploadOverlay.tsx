@@ -3,7 +3,7 @@
 import React from 'react';
 import { useApp } from './Providers';
 
-const ACCENT = 'oklch(0.82 0.15 152)';
+const ACCENT = 'oklch(0.82 0.15 245)';
 const NOTE_X = [40, 78, 116, 154, 192];
 
 export default function UploadOverlay() {
@@ -74,7 +74,7 @@ export default function UploadOverlay() {
                 border: 'none',
                 cursor: 'pointer',
                 background: ACCENT,
-                color: '#06140d',
+                color: '#03121c',
                 font: "700 14px 'Hanken Grotesk',sans-serif",
                 padding: '11px 22px',
                 borderRadius: 8,

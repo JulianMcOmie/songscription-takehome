@@ -13,11 +13,13 @@
   box-sizing: border-box;
 }
 
+html {
+  background: #0a0a0b;
+}
 html,
 body {
   margin: 0;
   padding: 0;
-  background: #0a0a0b;
   min-height: 100vh;
   color: #f4f4f5;
   font-family: 'Hanken Grotesk', sans-serif;
@@ -53,6 +55,31 @@ body {
   50% {
     transform: scaleY(1);
   }
+}
+
+/* floating decorative notes (background, every page) */
+.fn-layer {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  overflow: hidden;
+  opacity: 0.5;
+}
+.fn-note {
+  position: absolute;
+  border-radius: 7px;
+}
+@keyframes fn-float {
+  0%, 100% { transform: translateY(0) rotate(0deg); }
+  50% { transform: translateY(-16px) rotate(3deg); }
+}
+@keyframes fn-wiggle {
+  0% { transform: translateY(0) rotate(-8deg); }
+  25% { transform: translateY(-9px) rotate(8deg); }
+  50% { transform: translateY(-16px) rotate(-6deg); }
+  75% { transform: translateY(-8px) rotate(7deg); }
+  100% { transform: translateY(0) rotate(-8deg); }
 }
 
 /* loading skeleton shimmer */
